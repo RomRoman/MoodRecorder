@@ -1,0 +1,99 @@
+package com.roko.moodrecorder.records.presentation.records_list
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
+import com.roko.moodrecorder.core.presentation.designsystem.theme.bgGradient
+import com.roko.moodrecorder.records.presentation.records_list.components.NewRecordFloatingActionButton
+import com.roko.moodrecorder.records.presentation.records_list.components.RecordsEmptyScreen
+import com.roko.moodrecorder.records.presentation.records_list.components.RecordsTopBar
+
+@Composable
+fun RecordsListRoot(
+    viewModel: RecordsListViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    RecordsListScreen(
+        state = state,
+        onAction = viewModel::onAction
+    )
+}
+
+@Composable
+fun RecordsListScreen(
+    state: RecordsListState,
+    onAction: (RecordsListAction) -> Unit,
+) {
+
+    Scaffold(
+        floatingActionButton = {
+            NewRecordFloatingActionButton(
+                onClick = { onAction(RecordsListAction.OnFabClick) }
+            )
+        },
+        topBar = {
+            RecordsTopBar(
+                onSettingsClick = { onAction(RecordsListAction.OnSettingsClick) }
+            )
+        }
+    ) { innerPadding ->
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = MaterialTheme.colorScheme.bgGradient
+                )
+                .padding(innerPadding)
+        ) {
+
+            when {
+                state.isLoadingData -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .wrapContentSize(),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                !state.hasMoodRecordings -> {
+                    RecordsEmptyScreen(
+                        modifier = Modifier
+                            .fillMaxSize()
+                    )
+                }
+            }
+
+        }
+    }
+
+}
+
+@Preview
+@Composable
+private fun Preview() {
+    MoodRecorderTheme {
+        RecordsListScreen(
+            state = RecordsListState(
+                isLoadingData = false,
+                hasMoodRecordings = false
+            ),
+            onAction = {}
+        )
+    }
+}
