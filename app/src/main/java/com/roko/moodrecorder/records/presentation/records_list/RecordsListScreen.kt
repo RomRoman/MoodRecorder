@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
 import com.roko.moodrecorder.core.presentation.designsystem.theme.bgGradient
+import com.roko.moodrecorder.records.presentation.records_list.components.FilterRow
 import com.roko.moodrecorder.records.presentation.records_list.components.NewRecordFloatingActionButton
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsEmptyScreen
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsTopBar
@@ -60,6 +61,18 @@ fun RecordsListScreen(
                 )
                 .padding(innerPadding)
         ) {
+
+            FilterRow(
+                moodChipContent = state.moodChipContent,
+                hasActiveMoodFilters = state.hasActiveMoodFilters,
+                hasActiveTopicFilters = state.hasActiveTopicFilters,
+                selectedFilterChip = state.selectedFilterChip,
+                moods = state.moods,
+                topicChipTitle = state.topicChipTitle,
+                topics = state.topics,
+                onAction = onAction,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             when {
                 state.isLoadingData -> {
