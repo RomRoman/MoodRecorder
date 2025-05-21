@@ -2,6 +2,7 @@ package com.roko.moodrecorder.records.presentation.records_list
 
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import com.roko.moodrecorder.records.presentation.records_list.models.FilterChip
+import com.roko.moodrecorder.records.presentation.records_list.models.TrackSizeInfo
 
 sealed interface RecordsListAction {
     data object OnMoodChipClick: RecordsListAction
@@ -13,5 +14,10 @@ sealed interface RecordsListAction {
     data object OnFabClick: RecordsListAction
     data object OnFabLongClick: RecordsListAction
     data object OnSettingsClick: RecordsListAction
+    data object OnPauseClick : RecordsListAction
+
+    data class OnTrackSizeAvailable(val trackSizeInfo: TrackSizeInfo): RecordsListAction
     data class OnRemoveFilters(val filterType: FilterChip): RecordsListAction
+    data class OnPlayRecordingClick(val recordingId: Int): RecordsListAction
+
 }

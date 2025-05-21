@@ -5,10 +5,13 @@ import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable.Companion.asUnselectedItems
 import com.roko.moodrecorder.core.presentation.util.UiText
 import com.roko.moodrecorder.records.presentation.models.MoodUi
+import com.roko.moodrecorder.records.presentation.models.RecordingUi
 import com.roko.moodrecorder.records.presentation.records_list.models.FilterChip
 import com.roko.moodrecorder.records.presentation.records_list.models.MoodChipContent
+import com.roko.moodrecorder.records.presentation.records_list.models.RecordingDaySection
 
 data class RecordsListState(
+    val moodRecordings: Map<UiText, List<RecordingUi>> = emptyMap(),
     val hasMoodRecordings: Boolean = false,
     val hasActiveTopicFilters: Boolean = false,
     val hasActiveMoodFilters: Boolean = false,
@@ -18,4 +21,10 @@ data class RecordsListState(
     val moodChipContent: MoodChipContent = MoodChipContent(),
     val selectedFilterChip: FilterChip? = null,
     val topicChipTitle: UiText = UiText.StringResource(R.string.all_topics)
-)
+) {
+    val moodRecordingSections = moodRecordings
+        .toList()
+        .map { (dateHeader, recordings) ->
+            RecordingDaySection(dateHeader, recordings)
+        }
+}

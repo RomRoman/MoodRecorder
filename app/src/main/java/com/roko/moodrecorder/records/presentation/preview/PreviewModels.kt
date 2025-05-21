@@ -22,4 +22,11 @@ data object PreviewModels {
         playbackState = PlaybackState.PAUSED
     )
 
+    fun recordingsForDate(recordingsCount: Int, date: Instant) = (1..recordingsCount).map {
+        recordingUi.copy(
+            id = it + date.nano,
+            recordedAt = date
+        )
+    }
+
 }
