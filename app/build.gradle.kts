@@ -33,6 +33,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true
     }
     kotlinOptions {
         jvmTarget = "11"
@@ -60,7 +61,7 @@ dependencies {
 
     // Splashscreen & Widget
     implementation(libs.androidx.core.splashscreen)
-    implementation(libs.bundles.widget.glance)
+//    implementation(libs.bundles.widget.glance)
 
     // Database - Room
     implementation(libs.room.ktx)

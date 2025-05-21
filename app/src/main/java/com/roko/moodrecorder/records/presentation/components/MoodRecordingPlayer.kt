@@ -25,6 +25,7 @@ import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTh
 import com.roko.moodrecorder.core.presentation.util.formatMMSS
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import com.roko.moodrecorder.records.presentation.models.PlaybackState
+import com.roko.moodrecorder.records.presentation.records_list.models.TrackSizeInfo
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -39,6 +40,7 @@ fun MoodRecordingPlayer(
     powerRatios: List<Float>,
     onPlayClick: () -> Unit,
     onPauseClick: () -> Unit,
+    onTrackSizeAvailable: (TrackSizeInfo) -> Unit,
     modifier: Modifier = Modifier,
     amplitudeBarWidth: Dp = 5.dp,
     amplitudeBarSpacing: Dp = 4.dp
@@ -129,6 +131,7 @@ private fun MoodRecordingPlayerPreview() {
             powerRatios = ratios,
             onPlayClick = {},
             onPauseClick = {},
+            onTrackSizeAvailable = {},
             modifier = Modifier.fillMaxWidth()
         )
     }
