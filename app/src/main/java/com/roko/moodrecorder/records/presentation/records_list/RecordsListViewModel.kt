@@ -65,6 +65,9 @@ class RecordsListViewModel : ViewModel() {
 
             RecordsListAction.OnFabClick -> {}
             RecordsListAction.OnFabLongClick -> {}
+            RecordsListAction.OnPauseClick -> TODO()
+            is RecordsListAction.OnPlayRecordingClick -> TODO()
+            is RecordsListAction.OnTrackSizeAvailable -> TODO()
         }
     }
 
