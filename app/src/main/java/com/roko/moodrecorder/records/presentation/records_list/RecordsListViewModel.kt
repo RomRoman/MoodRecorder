@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable
 import com.roko.moodrecorder.core.presentation.util.UiText
+import com.roko.moodrecorder.records.domain.recording.VoiceRecorder
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
 import com.roko.moodrecorder.records.presentation.records_list.models.FilterChip
@@ -21,7 +22,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-class RecordsListViewModel : ViewModel() {
+class RecordsListViewModel(
+    private val voiceRecorder: VoiceRecorder
+) : ViewModel() {
 
     private var hasLoadedInitialData = false
 

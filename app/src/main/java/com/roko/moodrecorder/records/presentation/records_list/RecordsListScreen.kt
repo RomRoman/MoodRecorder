@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
 import com.roko.moodrecorder.core.presentation.designsystem.theme.bgGradient
 import com.roko.moodrecorder.core.presentation.util.ObserveAsEvents
@@ -27,10 +26,11 @@ import com.roko.moodrecorder.records.presentation.records_list.components.NewRec
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsEmptyScreen
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsTopBar
 import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun RecordsListRoot(
-    viewModel: RecordsListViewModel = viewModel()
+    viewModel: RecordsListViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
