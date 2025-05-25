@@ -19,5 +19,6 @@ sealed interface RecordsListAction {
     data class OnTrackSizeAvailable(val trackSizeInfo: TrackSizeInfo): RecordsListAction
     data class OnRemoveFilters(val filterType: FilterChip): RecordsListAction
     data class OnPlayRecordingClick(val recordingId: Int): RecordsListAction
+    data object OnAudioPermissionGranted: RecordsListAction
 
 }

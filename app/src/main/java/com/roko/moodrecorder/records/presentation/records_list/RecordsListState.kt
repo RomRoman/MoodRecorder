@@ -6,12 +6,14 @@ import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable
 import com.roko.moodrecorder.core.presentation.util.UiText
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import com.roko.moodrecorder.records.presentation.models.RecordingUi
+import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
 import com.roko.moodrecorder.records.presentation.records_list.models.FilterChip
 import com.roko.moodrecorder.records.presentation.records_list.models.MoodChipContent
 import com.roko.moodrecorder.records.presentation.records_list.models.RecordingDaySection
 
 data class RecordsListState(
     val moodRecordings: Map<UiText, List<RecordingUi>> = emptyMap(),
+    val currentCaptureMethod: AudioCaptureMethod? = null,
     val hasMoodRecordings: Boolean = false,
     val hasActiveTopicFilters: Boolean = false,
     val hasActiveMoodFilters: Boolean = false,

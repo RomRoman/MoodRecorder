@@ -1,5 +1,8 @@
 package com.roko.moodrecorder.records.presentation.records_list
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,17 +20,34 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
 import com.roko.moodrecorder.core.presentation.designsystem.theme.bgGradient
+import com.roko.moodrecorder.core.presentation.util.ObserveAsEvents
 import com.roko.moodrecorder.records.presentation.records_list.components.FilterRow
 import com.roko.moodrecorder.records.presentation.records_list.components.MoodRecordingsList
 import com.roko.moodrecorder.records.presentation.records_list.components.NewRecordFloatingActionButton
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsEmptyScreen
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsTopBar
+import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
 
 @Composable
 fun RecordsListRoot(
     viewModel: RecordsListViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted && state.currentCaptureMethod == AudioCaptureMethod.STANDARD) {
+            viewModel.onAction(RecordsListAction.OnAudioPermissionGranted)
+        }
+    }
+    ObserveAsEvents(viewModel.events) { event ->
+        when(event) {
+            RecordsEvent.RequestAudioPermission -> {
+                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
 
     RecordsListScreen(
         state = state,
