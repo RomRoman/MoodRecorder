@@ -82,3 +82,9 @@ val ColorScheme.btnGradient: Brush
             Primary50,
         )
     )
+
+val ColorScheme.primary90: Color
+    get() = Primary90
+
+val ColorScheme.primary95: Color
+    get() = Primary95

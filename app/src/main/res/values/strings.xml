@@ -49,4 +49,7 @@
     <string name="create_entry">Create \'%s\'</string>
     <string name="pause">Pause recording</string>
     <string name="play">Play recording</string>
+    <string name="pause_recording">Pause recording</string>
+    <string name="finish_recording">Finish recording</string>
+    <string name="resume_recording">Resume recording</string>
 </resources>

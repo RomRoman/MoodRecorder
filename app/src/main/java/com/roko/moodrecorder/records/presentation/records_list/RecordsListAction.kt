@@ -14,11 +14,15 @@ sealed interface RecordsListAction {
     data object OnFabClick: RecordsListAction
     data object OnFabLongClick: RecordsListAction
     data object OnSettingsClick: RecordsListAction
-    data object OnPauseClick : RecordsListAction
+    data object OnPauseRecordingClick : RecordsListAction
+    data object OnResumeRecordingClick : RecordsListAction
+    data object OnCompleteRecordingClick : RecordsListAction
+    data object OnPauseAudioClick : RecordsListAction
+    data object OnCancelRecording : RecordsListAction
 
     data class OnTrackSizeAvailable(val trackSizeInfo: TrackSizeInfo): RecordsListAction
     data class OnRemoveFilters(val filterType: FilterChip): RecordsListAction
-    data class OnPlayRecordingClick(val recordingId: Int): RecordsListAction
-    data object OnAudioPermissionGranted: RecordsListAction
+    data class OnPlayAudioClick(val recordingId: Int): RecordsListAction
+    data object OnAudioRecordingPermissionGranted: RecordsListAction
 
 }

@@ -1,6 +1,7 @@
 package com.roko.moodrecorder.records.presentation.records_list
 
 import android.Manifest
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -13,20 +14,27 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
 import com.roko.moodrecorder.core.presentation.designsystem.theme.bgGradient
 import com.roko.moodrecorder.core.presentation.util.ObserveAsEvents
+import com.roko.moodrecorder.core.presentation.util.isAppInForeground
 import com.roko.moodrecorder.records.presentation.records_list.components.FilterRow
+import com.roko.moodrecorder.records.presentation.records_list.components.MoodRecordingSheet
 import com.roko.moodrecorder.records.presentation.records_list.components.MoodRecordingsList
 import com.roko.moodrecorder.records.presentation.records_list.components.NewRecordFloatingActionButton
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsEmptyScreen
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsTopBar
 import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
+import com.roko.moodrecorder.records.presentation.records_list.models.RecordingState
 import org.koin.androidx.compose.koinViewModel
+import timber.log.Timber
 
 @Composable
 fun RecordsListRoot(
@@ -38,14 +46,32 @@ fun RecordsListRoot(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted && state.currentCaptureMethod == AudioCaptureMethod.STANDARD) {
-            viewModel.onAction(RecordsListAction.OnAudioPermissionGranted)
+            viewModel.onAction(RecordsListAction.OnAudioRecordingPermissionGranted)
         }
     }
+    val context = LocalContext.current
     ObserveAsEvents(viewModel.events) { event ->
         when(event) {
             RecordsEvent.RequestAudioPermission -> {
                 permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
+            RecordsEvent.RecordingTooShort -> {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.audio_recording_was_too_short),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            RecordsEvent.OnDoneRecording -> {
+                Timber.d("Recording successful")
+            }
+        }
+    }
+
+    val isAppInForeground by isAppInForeground()
+    LaunchedEffect(isAppInForeground, state.recordingState) {
+        if(state.recordingState == RecordingState.NORMAL_CAPTURE && !isAppInForeground) {
+            viewModel.onAction(RecordsListAction.OnPauseRecordingClick)
         }
     }
 
@@ -115,10 +141,10 @@ fun RecordsListScreen(
                     MoodRecordingsList(
                         sectionsByDate = state.moodRecordingSections,
                         onPlayClick = {
-                            onAction(RecordsListAction.OnPlayRecordingClick(it))
+                            onAction(RecordsListAction.OnPlayAudioClick(it))
                         },
                         onPauseClick = {
-                            onAction(RecordsListAction.OnPauseClick)
+                            onAction(RecordsListAction.OnPauseRecordingClick)
                         },
                         onTrackSizeAvailable = { trackSize ->
                             onAction(RecordsListAction.OnTrackSizeAvailable(trackSize))
@@ -128,6 +154,20 @@ fun RecordsListScreen(
             }
 
         }
+
+        if(state.recordingState in listOf(RecordingState.NORMAL_CAPTURE, RecordingState.PAUSED)) {
+            MoodRecordingSheet(
+                formattedRecordDuration = state.formattedRecordDuration,
+                isRecording = state.recordingState == RecordingState.NORMAL_CAPTURE,
+                onDismiss = { onAction(RecordsListAction.OnCancelRecording) },
+                onPauseClick = { onAction(RecordsListAction.OnPauseRecordingClick) },
+                onResumeClick = { onAction(RecordsListAction.OnResumeRecordingClick) },
+                onCompleteRecording = { onAction(RecordsListAction.OnCompleteRecordingClick) },
+                modifier = Modifier
+
+            )
+        }
+
     }
 
 }
