@@ -82,17 +82,20 @@ class RecordsListViewModel(
                 toggleTopicFilter(action.topic)
             }
 
-            RecordsListAction.OnFabClick -> {
+            RecordsListAction.OnRecordFabClick -> {
                 requestAudioPermission()
                 _state.update { it.copy(
                     currentCaptureMethod = AudioCaptureMethod.STANDARD
                 ) }
             }
-            RecordsListAction.OnFabLongClick -> {
+            RecordsListAction.OnRequestPermissionQuickRecording -> {
                 requestAudioPermission()
                 _state.update { it.copy(
                     currentCaptureMethod = AudioCaptureMethod.QUICK
                 ) }
+            }
+            RecordsListAction.OnRecordButtonLongClick -> {
+                startRecording(captureMethod = AudioCaptureMethod.QUICK)
             }
             is RecordsListAction.OnTrackSizeAvailable -> TODO()
             is RecordsListAction.OnPlayAudioClick -> TODO()

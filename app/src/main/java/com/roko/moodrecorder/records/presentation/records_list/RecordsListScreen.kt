@@ -28,7 +28,7 @@ import com.roko.moodrecorder.core.presentation.util.isAppInForeground
 import com.roko.moodrecorder.records.presentation.records_list.components.FilterRow
 import com.roko.moodrecorder.records.presentation.records_list.components.MoodRecordingSheet
 import com.roko.moodrecorder.records.presentation.records_list.components.MoodRecordingsList
-import com.roko.moodrecorder.records.presentation.records_list.components.NewRecordFloatingActionButton
+import com.roko.moodrecorder.records.presentation.records_list.components.NewQuickRecordFloatingActionButton
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsEmptyScreen
 import com.roko.moodrecorder.records.presentation.records_list.components.RecordsTopBar
 import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
@@ -87,10 +87,31 @@ fun RecordsListScreen(
     onAction: (RecordsListAction) -> Unit,
 ) {
 
+    val context = LocalContext.current
+
     Scaffold(
         floatingActionButton = {
-            NewRecordFloatingActionButton(
-                onClick = { onAction(RecordsListAction.OnFabClick) }
+            NewQuickRecordFloatingActionButton(
+                onClick = { onAction(RecordsListAction.OnRecordFabClick) },
+                isQuickRecording = state.recordingState == RecordingState.QUICK_CAPTURE,
+                onLongPressStart = {
+                    val hasPermission = context
+                        .checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                    if (hasPermission) {
+                        onAction(RecordsListAction.OnRecordButtonLongClick)
+                    } else {
+                        onAction(RecordsListAction.OnRequestPermissionQuickRecording)
+                    }
+                },
+                onLongPressEnd = { isCancelledRecording ->
+                    if(isCancelledRecording) {
+                        onAction(RecordsListAction.OnCancelRecording)
+                    } else {
+                        onAction(RecordsListAction.OnCompleteRecordingClick)
+                    }
+                }
+
             )
         },
         topBar = {

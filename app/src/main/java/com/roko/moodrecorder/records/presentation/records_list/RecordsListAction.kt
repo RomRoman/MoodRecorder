@@ -11,8 +11,9 @@ sealed interface RecordsListAction {
     data object OnTopicChipClick: RecordsListAction
     data object OnDismissTopicDropDown: RecordsListAction
     data class OnFilterByTopicClick(val topic: String): RecordsListAction
-    data object OnFabClick: RecordsListAction
-    data object OnFabLongClick: RecordsListAction
+    data object OnRecordFabClick: RecordsListAction
+    data object OnRequestPermissionQuickRecording: RecordsListAction
+    data object OnRecordButtonLongClick: RecordsListAction
     data object OnSettingsClick: RecordsListAction
     data object OnPauseRecordingClick : RecordsListAction
     data object OnResumeRecordingClick : RecordsListAction
