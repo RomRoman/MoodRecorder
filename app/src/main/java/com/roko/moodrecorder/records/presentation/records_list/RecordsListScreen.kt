@@ -25,6 +25,7 @@ import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTh
 import com.roko.moodrecorder.core.presentation.designsystem.theme.bgGradient
 import com.roko.moodrecorder.core.presentation.util.ObserveAsEvents
 import com.roko.moodrecorder.core.presentation.util.isAppInForeground
+import com.roko.moodrecorder.records.domain.recording.RecordingDetails
 import com.roko.moodrecorder.records.presentation.records_list.components.FilterRow
 import com.roko.moodrecorder.records.presentation.records_list.components.MoodRecordingSheet
 import com.roko.moodrecorder.records.presentation.records_list.components.MoodRecordingsList
@@ -34,10 +35,10 @@ import com.roko.moodrecorder.records.presentation.records_list.components.Record
 import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
 import com.roko.moodrecorder.records.presentation.records_list.models.RecordingState
 import org.koin.androidx.compose.koinViewModel
-import timber.log.Timber
 
 @Composable
 fun RecordsListRoot(
+    onNavigateToCreateMoodRecord: (RecordingDetails) -> Unit,
     viewModel: RecordsListViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,8 +63,8 @@ fun RecordsListRoot(
                     Toast.LENGTH_LONG
                 ).show()
             }
-            RecordsEvent.OnDoneRecording -> {
-                Timber.d("Recording successful")
+            is RecordsEvent.OnDoneRecording -> {
+                onNavigateToCreateMoodRecord(event.recordingDetails)
             }
         }
     }

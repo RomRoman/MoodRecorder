@@ -6,8 +6,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.compose.rememberNavController
+import com.roko.moodrecorder.app.navigation.NavigationRoot
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
-import com.roko.moodrecorder.records.presentation.records_list.RecordsListRoot
+import com.roko.moodrecorder.records.presentation.records_list.RecordsListScreen
+import com.roko.moodrecorder.records.presentation.records_list.RecordsListState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -15,7 +18,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MoodRecorderTheme {
-                RecordsListRoot()
+                NavigationRoot(
+                    navController = rememberNavController()
+                )
             }
         }
     }
@@ -25,6 +30,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun GreetingPreview() {
     MoodRecorderTheme {
-        RecordsListRoot()
+        RecordsListScreen(
+            state = RecordsListState(),
+            onAction = {}
+        )
     }
 }

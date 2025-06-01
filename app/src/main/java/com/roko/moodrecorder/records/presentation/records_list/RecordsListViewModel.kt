@@ -147,7 +147,7 @@ class RecordsListViewModel(
             if(recordingDetails.duration < MIN_RECORDING_DURATION) {
                 eventChannel.send(RecordsEvent.RecordingTooShort)
             } else {
-                eventChannel.send(RecordsEvent.OnDoneRecording)
+                eventChannel.send(RecordsEvent.OnDoneRecording(recordingDetails))
             }
         }
     }
