@@ -35,14 +35,14 @@ import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
 
 @Composable
-fun <T> SelectableDropDownMenu(
+fun <T> SelectableDropDownOptionsMenu(
     items: List<Selectable<T>>,
     itemDisplayText: (T) -> String,
     onDismiss: () -> Unit,
     key: (T) -> Any,
     onItemClick: (Selectable<T>) -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable (T) -> Unit)? = null,
     dropDownOffset: IntOffset = IntOffset.Zero,
     maxDropDownHeight: Dp = Dp.Unspecified,
     dropDownExtras: SelectableOptionsExtras? = null
@@ -51,7 +51,6 @@ fun <T> SelectableDropDownMenu(
     Popup(
         onDismissRequest = onDismiss,
         offset = dropDownOffset,
-
     ) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
@@ -94,7 +93,7 @@ fun <T> SelectableDropDownMenu(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        leadingIcon?.invoke()
+                        leadingIcon?.invoke(selectable.item)
                         Text(
                             text = itemDisplayText(selectable.item),
                             modifier = Modifier.weight(1f)
@@ -145,7 +144,7 @@ fun <T> SelectableDropDownMenu(
 @Composable
 private fun SelectableDropDownMenuPreview() {
     MoodRecorderTheme {
-        SelectableDropDownMenu(
+        SelectableDropDownOptionsMenu(
             items = listOf(
                 Selectable(
                     item = "Cats",
@@ -171,7 +170,8 @@ private fun SelectableDropDownMenuPreview() {
             leadingIcon = {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.hashtag),
-                    contentDescription = null
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
                 )
             },
             maxDropDownHeight = 400.dp,

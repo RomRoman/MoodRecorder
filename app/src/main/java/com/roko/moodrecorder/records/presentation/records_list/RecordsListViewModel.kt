@@ -1,0 +1,268 @@
+package com.roko.moodrecorder.records.presentation.records_list
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.roko.moodrecorder.R
+import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable
+import com.roko.moodrecorder.core.presentation.util.UiText
+import com.roko.moodrecorder.records.domain.recording.VoiceRecorder
+import com.roko.moodrecorder.records.presentation.models.MoodUi
+import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
+import com.roko.moodrecorder.records.presentation.records_list.models.FilterChip
+import com.roko.moodrecorder.records.presentation.records_list.models.MoodChipContent
+import com.roko.moodrecorder.records.presentation.records_list.models.RecordingState
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
+
+class RecordsListViewModel(
+    private val voiceRecorder: VoiceRecorder
+) : ViewModel() {
+
+    companion object {
+        private val MIN_RECORDING_DURATION = 1.5.seconds
+    }
+
+    private var hasLoadedInitialData = false
+
+    private val selectedMoodFilters = MutableStateFlow<List<MoodUi>>(emptyList())
+    private val selectedTopicFilters = MutableStateFlow<List<String>>(emptyList())
+
+    private val eventChannel = Channel<RecordsEvent>()
+    val events = eventChannel.receiveAsFlow()
+
+    private val _state = MutableStateFlow(RecordsListState())
+    val state = _state
+        .onStart {
+            if (!hasLoadedInitialData) {
+                observeFilters()
+                hasLoadedInitialData = true
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = RecordsListState()
+        )
+
+    fun onAction(action: RecordsListAction) {
+        when (action) {
+            RecordsListAction.OnSettingsClick -> TODO("Settings not implemented")
+            RecordsListAction.OnMoodChipClick -> {
+                _state.update { it.copy(selectedFilterChip = FilterChip.MOODS) }
+            }
+            RecordsListAction.OnTopicChipClick -> {
+                _state.update { it.copy(selectedFilterChip = FilterChip.TOPICS) }
+            }
+            is RecordsListAction.OnRemoveFilters -> {
+                when(action.filterType) {
+                    FilterChip.MOODS -> selectedMoodFilters.update { emptyList() }
+                    FilterChip.TOPICS -> selectedTopicFilters.update { emptyList() }
+                }
+            }
+            RecordsListAction.OnDismissTopicDropDown,
+            RecordsListAction.OnDismissMoodDropDown -> {
+                _state.update { it.copy(selectedFilterChip = null) }
+            }
+            is RecordsListAction.OnFilterByMoodClick -> {
+                toggleMoodFilter(action.moodUi)
+            }
+            is RecordsListAction.OnFilterByTopicClick -> {
+                toggleTopicFilter(action.topic)
+            }
+
+            RecordsListAction.OnRecordFabClick -> {
+                requestAudioPermission()
+                _state.update { it.copy(
+                    currentCaptureMethod = AudioCaptureMethod.STANDARD
+                ) }
+            }
+            RecordsListAction.OnRequestPermissionQuickRecording -> {
+                requestAudioPermission()
+                _state.update { it.copy(
+                    currentCaptureMethod = AudioCaptureMethod.QUICK
+                ) }
+            }
+            RecordsListAction.OnRecordButtonLongClick -> {
+                startRecording(captureMethod = AudioCaptureMethod.QUICK)
+            }
+            is RecordsListAction.OnTrackSizeAvailable -> TODO()
+            is RecordsListAction.OnPlayAudioClick -> TODO()
+            RecordsListAction.OnPauseAudioClick -> TODO()
+            RecordsListAction.OnAudioRecordingPermissionGranted -> {
+                startRecording(captureMethod = AudioCaptureMethod.STANDARD)
+            }
+            RecordsListAction.OnPauseRecordingClick -> pauseRecording()
+            RecordsListAction.OnCancelRecording -> cancelRecording()
+            RecordsListAction.OnCompleteRecordingClick -> stopRecording()
+            RecordsListAction.OnResumeRecordingClick -> resumeRecording()
+        }
+    }
+
+    private fun requestAudioPermission() = viewModelScope.launch {
+        eventChannel.send(RecordsEvent.RequestAudioPermission)
+    }
+
+    private fun pauseRecording() {
+        voiceRecorder.pause()
+        _state.update { it.copy(
+            recordingState = RecordingState.PAUSED
+        ) }
+    }
+
+    private fun resumeRecording() {
+        voiceRecorder.resume()
+        _state.update { it.copy(
+            recordingState = RecordingState.NORMAL_CAPTURE
+        ) }
+    }
+
+    private fun cancelRecording() {
+        _state.update { it.copy(
+            recordingState = RecordingState.NOT_RECORDING,
+            currentCaptureMethod = null
+        ) }
+        voiceRecorder.cancel()
+    }
+
+    private fun stopRecording() {
+        voiceRecorder.stop()
+        _state.update { it.copy(
+            recordingState = RecordingState.NOT_RECORDING,
+        ) }
+
+        val recordingDetails = voiceRecorder.recordingDetails.value
+        viewModelScope.launch {
+            if(recordingDetails.duration < MIN_RECORDING_DURATION) {
+                eventChannel.send(RecordsEvent.RecordingTooShort)
+            } else {
+                eventChannel.send(RecordsEvent.OnDoneRecording(recordingDetails))
+            }
+        }
+    }
+
+    private fun startRecording(captureMethod: AudioCaptureMethod) {
+        _state.update { it.copy(
+            recordingState = when(captureMethod) {
+                AudioCaptureMethod.STANDARD -> RecordingState.NORMAL_CAPTURE
+                AudioCaptureMethod.QUICK -> RecordingState.QUICK_CAPTURE
+            }
+        ) }
+        voiceRecorder.start()
+
+        if (captureMethod == AudioCaptureMethod.STANDARD) {
+            voiceRecorder
+                .recordingDetails
+                .distinctUntilChangedBy { it.duration }
+                .map { it.duration }
+                .onEach { duration ->
+                    _state.update { it.copy(
+                        recordingElapsedDuration = duration
+                    ) }
+                }
+                .launchIn(viewModelScope)
+        }
+    }
+
+    private fun toggleMoodFilter(moodUi: MoodUi) {
+        selectedMoodFilters.update { selectedMoods ->
+            if (moodUi in selectedMoods) {
+                selectedMoods - moodUi
+            } else {
+                selectedMoods + moodUi
+            }
+        }
+    }
+
+    private fun toggleTopicFilter(topic: String) {
+        selectedTopicFilters.update { selectedTopics ->
+            if (topic in selectedTopics) {
+                selectedTopics - topic
+            } else {
+                selectedTopics + topic
+            }
+        }
+    }
+
+
+    private fun observeFilters() {
+        combine(
+            selectedMoodFilters,
+            selectedTopicFilters
+        ) { selectedMoods, selectedTopics ->
+            _state.update { it.copy(
+                topics = it.topics.map { topic ->
+                    topic.copy(
+                        selected = selectedTopics.contains(topic.item)
+                    )
+                },
+                moods = MoodUi.entries.map { moodUi ->
+                    Selectable(
+                        item = moodUi,
+                        selected = selectedMoods.contains(moodUi)
+                    )
+                },
+                hasActiveMoodFilters = selectedMoods.isNotEmpty(),
+                hasActiveTopicFilters = selectedTopics.isNotEmpty(),
+                topicChipTitle = selectedTopics.deriveTopicsToText(),
+                moodChipContent = selectedMoods.asMoodChipContent()
+            ) }
+
+
+        }.launchIn(viewModelScope)
+    }
+
+    private fun List<String>.deriveTopicsToText(): UiText = when(size) {
+        0 -> UiText.StringResource(R.string.all_topics)
+        1 -> UiText.DynamicString(this.first())
+        2 -> UiText.DynamicString("${this.first()}, ${this.last()}")
+        else -> {
+            val remainingTopicsCount = size - 2
+            UiText.DynamicString("${this.first()}, ${this[1]}, +$remainingTopicsCount")
+        }
+    }
+
+    private fun List<MoodUi>.asMoodChipContent(): MoodChipContent {
+        if (this.isEmpty()) {
+            return MoodChipContent()
+        }
+
+        val icons = this.map { it.iconSet.fill }
+        val moodNames = this.map { it.title }
+        return when(size) {
+            1 -> MoodChipContent(
+                iconsRes = icons,
+                title = moodNames.first()
+            )
+            2 -> MoodChipContent(
+                iconsRes = icons,
+                title = UiText.Combined (
+                    format = "%s, %s",
+                    uiTexts = moodNames.toTypedArray()
+                )
+            )
+            else -> {
+                val remainingMoodsCount = size - 2
+                MoodChipContent(
+                    iconsRes = icons,
+                    title =  UiText.Combined(
+                        format = "%s, %s, +$remainingMoodsCount",
+                        uiTexts = moodNames.take(2).toTypedArray()
+                    )
+                )
+            }
+        }
+    }
+
+}
