@@ -21,12 +21,10 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -36,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,9 +45,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastCbrt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.buttons.PrimaryButton
 import com.roko.moodrecorder.core.presentation.designsystem.buttons.SecondaryButton
@@ -59,12 +54,12 @@ import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTh
 import com.roko.moodrecorder.core.presentation.designsystem.theme.secondary70
 import com.roko.moodrecorder.core.presentation.designsystem.theme.secondary95
 import com.roko.moodrecorder.records.presentation.components.MoodRecordingPlayer
-import com.roko.moodrecorder.records.presentation.models.MoodUi
-import java.nio.file.WatchEvent
+import com.roko.moodrecorder.records.presentation.create_record.components.SelectMoodSheet
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun CreateRecordRoot(
-    viewModel: CreateRecordViewModel = viewModel()
+    viewModel: CreateRecordViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -248,14 +243,28 @@ fun CreateRecordScreen(
                     enabled = state.canSaveRecord,
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            imageVector = Icons.Filled.Check,
                             contentDescription = stringResource(R.string.save),
-                            modifier = Modifier.size(16.dp)
                         )
                     }
                 )
             }
 
+        }
+
+        if (state.showMoodSelector) {
+            SelectMoodSheet(
+                selectedMood = state.selectedMood,
+                onMoodClick = {
+                    onAction(CreateRecordAction.OnMoodClick(it))
+                },
+                onDismiss = {
+                    onAction(CreateRecordAction.OnDismissMoodSelector)
+                },
+                onConfirmClick = {
+                    onAction(CreateRecordAction.OnConfirmMood)
+                }
+            )
         }
     }
 
