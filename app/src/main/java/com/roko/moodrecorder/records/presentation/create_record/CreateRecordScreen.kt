@@ -2,6 +2,7 @@
 
 package com.roko.moodrecorder.records.presentation.create_record
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,6 +31,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -60,21 +63,30 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun CreateRecordRoot(
+    onConfirmLeave: () -> Unit,
     viewModel: CreateRecordViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     CreateRecordScreen(
         state = state,
-        onAction = viewModel::onAction
+        onAction = viewModel::onAction,
+        onConfirmLeave = onConfirmLeave
     )
 }
 
 @Composable
 fun CreateRecordScreen(
     state: CreateRecordState,
+    onConfirmLeave: () -> Unit,
     onAction: (CreateRecordAction) -> Unit,
 ) {
+
+    BackHandler(
+        enabled = !state.showConfirmLeaveDialog
+    ) {
+        onAction(CreateRecordAction.OnGoBack)
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -285,6 +297,45 @@ fun CreateRecordScreen(
                 }
             )
         }
+
+        if (state.showConfirmLeaveDialog) {
+            AlertDialog(
+                title = {
+                    Text(
+                        text = stringResource(R.string.discard_recording),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.this_cannot_be_undone),
+                    )
+                },
+                onDismissRequest = {
+                    onAction(CreateRecordAction.OnDismissConfirmLeaveDialog)
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = onConfirmLeave
+                    ) {
+                        Text(
+                            text = stringResource(R.string.discard),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { onAction(CreateRecordAction.OnDismissConfirmLeaveDialog) },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cancel)
+                        )
+                    }
+                },
+
+            )
+        }
     }
 
 }
@@ -297,7 +348,8 @@ private fun Preview() {
             state = CreateRecordState(
                 canSaveRecord = false
             ),
-            onAction = {}
+            onAction = {},
+            onConfirmLeave = {}
         )
     }
 }

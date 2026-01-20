@@ -21,4 +21,6 @@ sealed interface CreateRecordAction {
     data object OnPlayAudioClick: CreateRecordAction
     data object OnPauseAudioClick: CreateRecordAction
     data class OnTrackSizeAvailable(val trackSize: TrackSizeInfo): CreateRecordAction
+    data object OnGoBack: CreateRecordAction
+    data object OnDismissConfirmLeaveDialog: CreateRecordAction
 }

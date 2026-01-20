@@ -26,7 +26,9 @@ fun NavigationRoot(
         }
 
         composable<NavigationRoute.CreateMoodRecord> {
-            CreateRecordRoot()
+            CreateRecordRoot(
+                onConfirmLeave = navController::navigateUp
+            )
         }
     }
 
