@@ -54,6 +54,7 @@ import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTh
 import com.roko.moodrecorder.core.presentation.designsystem.theme.secondary70
 import com.roko.moodrecorder.core.presentation.designsystem.theme.secondary95
 import com.roko.moodrecorder.records.presentation.components.MoodRecordingPlayer
+import com.roko.moodrecorder.records.presentation.create_record.components.RecordTopicsRow
 import com.roko.moodrecorder.records.presentation.create_record.components.SelectMoodSheet
 import org.koin.androidx.compose.koinViewModel
 
@@ -186,7 +187,25 @@ fun CreateRecordScreen(
                 }
             )
 
-            //TODO: Insert topics flow
+            RecordTopicsRow(
+                topics = state.topics,
+                addTopicText = state.addTopicText,
+                showCreateTopicOption = state.showCreateTopicOption,
+                showTopicSuggestions = state.showTopicSuggestions,
+                searchResults = state.searchResults,
+                onTopicClick = {
+                    onAction(CreateRecordAction.OnTopicClick(it))
+                },
+                onDismissTopicSuggestions = {
+                    onAction(CreateRecordAction.OnDismissTopicSuggestions)
+                },
+                onRemoveTopicClick = {
+                    onAction(CreateRecordAction.OnRemoveTopicClick(it))
+                },
+                onAddTopicTextChange = {
+                    onAction(CreateRecordAction.OnAddTopicTextChange(it))
+                }
+            )
 
             Row(
                 modifier = Modifier

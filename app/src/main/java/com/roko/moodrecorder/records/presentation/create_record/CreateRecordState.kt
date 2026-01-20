@@ -1,5 +1,6 @@
 package com.roko.moodrecorder.records.presentation.create_record
 
+import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import com.roko.moodrecorder.records.presentation.models.PlaybackState
 import kotlin.random.Random
@@ -8,13 +9,14 @@ import kotlin.time.Duration
 data class CreateRecordState(
     val titleText: String = "",
     val addTopicText: String = "",
+    val topics: List<String> = listOf("work", "home"),
     val noteText: String = "",
     val showMoodSelector: Boolean = true,
     val selectedMood: MoodUi = MoodUi.NEUTRAL,
     val showTopicSuggestions: Boolean = false,
     val mood: MoodUi? = null,
-    val searchResults: List<String> = emptyList(),
-    val showCreateTopicOption: Boolean = false,
+    val searchResults: List<Selectable<String>> = emptyList(),
+    val showCreateTopicOption: Boolean = true,
     val canSaveRecord: Boolean = false,
     val playbackAmplitudes: List<Float> = List(36) { Random.nextFloat() },
     val playbackTotalDuration: Duration = Duration.ZERO,

@@ -14,7 +14,6 @@ sealed interface CreateRecordAction {
     data object OnDismissMoodSelector: CreateRecordAction
     data object OnConfirmMood: CreateRecordAction
     data class OnTopicClick(val topic: String): CreateRecordAction
-    data object OnCreateNewTopicClick: CreateRecordAction
     data class OnRemoveTopicClick(val topic: String): CreateRecordAction
     data object OnDismissTopicSuggestions: CreateRecordAction
     data object OnCancelClick: CreateRecordAction

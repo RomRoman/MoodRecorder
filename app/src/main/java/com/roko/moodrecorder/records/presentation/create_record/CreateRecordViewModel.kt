@@ -2,9 +2,16 @@ package com.roko.moodrecorder.records.presentation.create_record
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable.Companion.asUnselectedItems
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -17,7 +24,7 @@ class CreateRecordViewModel : ViewModel() {
     val state = _state
         .onStart {
             if (!hasLoadedInitialData) {
-                /** Load initial data here **/
+                observeAtTopicText() // call here to launch observation once and lives while viewmodel is alive
                 hasLoadedInitialData = true
             }
         }
@@ -29,25 +36,65 @@ class CreateRecordViewModel : ViewModel() {
 
     fun onAction(action: CreateRecordAction) {
         when (action) {
-            is CreateRecordAction.OnAddTopicTextChange -> TODO()
+            is CreateRecordAction.OnAddTopicTextChange -> onAddTopicTextChange(action.text)
             CreateRecordAction.OnCancelClick -> TODO()
             CreateRecordAction.OnConfirmMood -> onConfirmMood()
-            CreateRecordAction.OnCreateNewTopicClick -> TODO()
             CreateRecordAction.OnDismissMoodSelector -> onDismissMoodSelector()
-            CreateRecordAction.OnDismissTopicSuggestions -> TODO()
+            CreateRecordAction.OnDismissTopicSuggestions -> onDismissTopicSuggestions()
             is CreateRecordAction.OnMoodClick -> onMoodClick(action.mood)
             CreateRecordAction.OnNavigationBackClick -> TODO()
             is CreateRecordAction.OnNoteTextChange -> TODO()
             CreateRecordAction.OnPauseAudioClick -> TODO()
             CreateRecordAction.OnPlayAudioClick -> TODO()
-            is CreateRecordAction.OnRemoveTopicClick -> TODO()
+            is CreateRecordAction.OnRemoveTopicClick -> onRemoveTopicClick(action.topic)
             CreateRecordAction.OnSaveClick -> TODO()
             is CreateRecordAction.OnTitleTextChange -> TODO()
-            is CreateRecordAction.OnTopicClick -> TODO()
+            is CreateRecordAction.OnTopicClick -> onTopicClick(action.topic)
             is CreateRecordAction.OnTrackSizeAvailable -> TODO()
             CreateRecordAction.OnSelectMoodClick -> onSelectMoodClick()
 
         }
+    }
+
+    private fun observeAtTopicText() {
+        state
+            .map { it.addTopicText }
+            .distinctUntilChanged()
+            .debounce(300)
+            .onEach { query ->
+                _state.update { it.copy(
+                    showTopicSuggestions = query.isNotBlank() && query.trim() !in it.topics,
+                    searchResults = listOf("hello", "weekend", "friday").asUnselectedItems() // TODO: real request ot DB
+                ) }
+            }
+            .launchIn(viewModelScope)
+    }
+
+    private fun onDismissTopicSuggestions() {
+        _state.update { it.copy(
+            showTopicSuggestions = false
+        ) }
+    }
+
+    private fun onRemoveTopicClick(topic: String) {
+        _state.update { it.copy(
+            topics = it.topics - topic
+        ) }
+    }
+
+    private fun onTopicClick(topic: String) {
+        _state.update { it.copy(
+            addTopicText = "",
+            topics = (it.topics + topic).distinct()
+        ) }
+    }
+
+    private fun onAddTopicTextChange(text: String) {
+        _state.update { it.copy(
+            addTopicText = text.filter { char ->
+                char.isLetterOrDigit()
+            }
+        )}
     }
 
     private fun onConfirmMood() {
