@@ -1,9 +1,15 @@
 package com.roko.moodrecorder.records.presentation.create_record
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.roko.moodrecorder.app.navigation.NavigationRoute
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable.Companion.asUnselectedItems
+import com.roko.moodrecorder.records.domain.recording.RecordingStorage
 import com.roko.moodrecorder.records.presentation.models.MoodUi
+import com.roko.moodrecorder.records.presentation.util.toRecordingDetails
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.debounce
@@ -12,12 +18,23 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-class CreateRecordViewModel : ViewModel() {
+class CreateRecordViewModel(
+    private val savedStateHandle: SavedStateHandle,
+    private val recordingStorage: RecordingStorage
+) : ViewModel() {
 
     private var hasLoadedInitialData = false
+
+    private val route = savedStateHandle.toRoute<NavigationRoute.CreateMoodRecord>()
+    private val recordingDetails = route.toRecordingDetails()
+
+    private val eventChannel = Channel<CreateRecordEvent>()
+    val events = eventChannel.receiveAsFlow()
 
     private val _state = MutableStateFlow(CreateRecordState())
     val state = _state
@@ -40,12 +57,12 @@ class CreateRecordViewModel : ViewModel() {
             CreateRecordAction.OnDismissMoodSelector -> onDismissMoodSelector()
             CreateRecordAction.OnDismissTopicSuggestions -> onDismissTopicSuggestions()
             is CreateRecordAction.OnMoodClick -> onMoodClick(action.mood)
-            is CreateRecordAction.OnNoteTextChange -> TODO()
+            is CreateRecordAction.OnNoteTextChange -> {}
             CreateRecordAction.OnPauseAudioClick -> TODO()
             CreateRecordAction.OnPlayAudioClick -> TODO()
             is CreateRecordAction.OnRemoveTopicClick -> onRemoveTopicClick(action.topic)
-            CreateRecordAction.OnSaveClick -> TODO()
-            is CreateRecordAction.OnTitleTextChange -> TODO()
+            CreateRecordAction.OnSaveClick -> onSaveClick()
+            is CreateRecordAction.OnTitleTextChange -> onTitleTextChanged(action.text)
             is CreateRecordAction.OnTopicClick -> onTopicClick(action.topic)
             is CreateRecordAction.OnTrackSizeAvailable -> TODO()
             CreateRecordAction.OnSelectMoodClick -> onSelectMoodClick()
@@ -68,6 +85,34 @@ class CreateRecordViewModel : ViewModel() {
                 ) }
             }
             .launchIn(viewModelScope)
+    }
+
+
+    private fun onTitleTextChanged(title: String) {
+        _state.update {
+            it.copy(
+                titleText = title
+            )
+        }
+    }
+
+    private fun onSaveClick() {
+        if (recordingDetails.filePath == null) {
+            return
+        }
+        viewModelScope.launch {
+            val savedFilePath = recordingStorage.savePersistently(
+                tempFilePath = recordingDetails.filePath
+            )
+            if (savedFilePath == null) {
+                eventChannel.send(CreateRecordEvent.FailedToSaveFile)
+                return@launch
+            }
+
+            // TODO: create record and save to DB
+
+        }
+
     }
 
     private fun onShowConfirmLeaveDialog() {

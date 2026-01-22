@@ -2,6 +2,7 @@
 
 package com.roko.moodrecorder.records.presentation.create_record
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -41,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -56,6 +58,7 @@ import com.roko.moodrecorder.core.presentation.designsystem.text_fields.Transpar
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
 import com.roko.moodrecorder.core.presentation.designsystem.theme.secondary70
 import com.roko.moodrecorder.core.presentation.designsystem.theme.secondary95
+import com.roko.moodrecorder.core.presentation.util.ObserveAsEvents
 import com.roko.moodrecorder.records.presentation.components.MoodRecordingPlayer
 import com.roko.moodrecorder.records.presentation.create_record.components.RecordTopicsRow
 import com.roko.moodrecorder.records.presentation.create_record.components.SelectMoodSheet
@@ -67,6 +70,20 @@ fun CreateRecordRoot(
     viewModel: CreateRecordViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    ObserveAsEvents(viewModel.events) { event ->
+        when(event) {
+            CreateRecordEvent.FailedToSaveFile -> {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.error_saving_file),
+                    Toast.LENGTH_LONG
+                ).show()
+                onConfirmLeave
+            }
+        }
+    }
 
     CreateRecordScreen(
         state = state,
