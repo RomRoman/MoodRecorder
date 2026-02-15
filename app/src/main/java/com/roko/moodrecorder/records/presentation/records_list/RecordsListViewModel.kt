@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable
 import com.roko.moodrecorder.core.presentation.util.UiText
+import com.roko.moodrecorder.records.domain.audio.AudioPayer
 import com.roko.moodrecorder.records.domain.recording.VoiceRecorder
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
@@ -24,10 +25,12 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class RecordsListViewModel(
-    private val voiceRecorder: VoiceRecorder
+    private val voiceRecorder: VoiceRecorder,
+    private val audioPayer: AudioPayer
 ) : ViewModel() {
 
     companion object {
@@ -36,6 +39,7 @@ class RecordsListViewModel(
 
     private var hasLoadedInitialData = false
 
+    private val playingRecordId = MutableStateFlow<Int?>(null)
     private val selectedMoodFilters = MutableStateFlow<List<MoodUi>>(emptyList())
     private val selectedTopicFilters = MutableStateFlow<List<String>>(emptyList())
 
@@ -98,8 +102,8 @@ class RecordsListViewModel(
                 startRecording(captureMethod = AudioCaptureMethod.QUICK)
             }
             is RecordsListAction.OnTrackSizeAvailable -> TODO()
-            is RecordsListAction.OnPlayAudioClick -> TODO()
-            RecordsListAction.OnPauseAudioClick -> TODO()
+            is RecordsListAction.OnPlayAudioClick -> onPlayAudioClick(action.recordingId)
+            RecordsListAction.OnPauseAudioClick -> audioPayer.pause()
             RecordsListAction.OnAudioRecordingPermissionGranted -> {
                 startRecording(captureMethod = AudioCaptureMethod.STANDARD)
             }
@@ -108,6 +112,41 @@ class RecordsListViewModel(
             RecordsListAction.OnCompleteRecordingClick -> stopRecording()
             RecordsListAction.OnResumeRecordingClick -> resumeRecording()
         }
+    }
+
+    private fun onPlayAudioClick(recordingId: Int) {
+        val selectedRecording =
+            state.value.moodRecordings.values.flatten().first { it.id == recordingId }
+        val activeTrack = audioPayer.activeTrack.value
+        val isNewRecording = playingRecordId.value != recordingId
+        val isSameRecordingIsPlayingFromBeginning =
+            recordingId == playingRecordId.value && activeTrack != null
+                    && activeTrack.durationPlayed == Duration.ZERO
+
+        when {
+            isNewRecording || isSameRecordingIsPlayingFromBeginning -> {
+                playingRecordId.update { recordingId }
+                audioPayer.stop()
+                audioPayer.play(
+                    filePath = selectedRecording.audioFilePath,
+                    onComplete = ::completePlayback
+                )
+            }
+            else -> audioPayer.resume()
+        }
+    }
+
+    private fun completePlayback() {
+        _state.update { it.copy(
+            moodRecordings = it.moodRecordings.mapValues { (_, recordings) ->
+                recordings.map { record ->
+                    record.copy(
+                        playbackCurrentDuration = Duration.ZERO
+                    )
+                }
+            }
+        ) }
+        playingRecordId.update { null }
     }
 
     private fun requestAudioPermission() = viewModelScope.launch {

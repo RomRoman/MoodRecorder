@@ -14,6 +14,7 @@ data object PreviewModels {
         title = "My first mood recording",
         mood = MoodUi.PEACEFUL,
         recordedAt = Instant.now(),
+        audioFilePath = "",
         note = (1..40).joinToString(" ") { "Lorem" },
         topics = listOf("Cats", "Cars", "Work", "General"),
         amplitudes = (1..50).map { Random.nextFloat() },

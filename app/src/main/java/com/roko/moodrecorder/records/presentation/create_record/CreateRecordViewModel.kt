@@ -6,17 +6,21 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.roko.moodrecorder.app.navigation.NavigationRoute
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable.Companion.asUnselectedItems
+import com.roko.moodrecorder.records.domain.audio.AudioPayer
 import com.roko.moodrecorder.records.domain.recording.RecordingStorage
 import com.roko.moodrecorder.records.presentation.models.MoodUi
+import com.roko.moodrecorder.records.presentation.models.PlaybackState
 import com.roko.moodrecorder.records.presentation.records_list.models.TrackSizeInfo
 import com.roko.moodrecorder.records.presentation.util.AmplitudeNormalizer
 import com.roko.moodrecorder.records.presentation.util.toRecordingDetails
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -25,10 +29,12 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 class CreateRecordViewModel(
     private val savedStateHandle: SavedStateHandle,
-    private val recordingStorage: RecordingStorage
+    private val recordingStorage: RecordingStorage,
+    private val audioPlayer: AudioPayer,
 ) : ViewModel() {
 
     private var hasLoadedInitialData = false
@@ -39,7 +45,9 @@ class CreateRecordViewModel(
     private val eventChannel = Channel<CreateRecordEvent>()
     val events = eventChannel.receiveAsFlow()
 
-    private val _state = MutableStateFlow(CreateRecordState())
+    private val _state = MutableStateFlow(CreateRecordState(
+        playbackTotalDuration = recordingDetails.duration
+    ))
     val state = _state
         .onStart {
             if (!hasLoadedInitialData) {
@@ -53,6 +61,8 @@ class CreateRecordViewModel(
             initialValue = CreateRecordState()
         )
 
+    private var durationJob: Job? = null
+
     fun onAction(action: CreateRecordAction) {
         when (action) {
             is CreateRecordAction.OnAddTopicTextChange -> onAddTopicTextChange(action.text)
@@ -61,8 +71,8 @@ class CreateRecordViewModel(
             CreateRecordAction.OnDismissTopicSuggestions -> onDismissTopicSuggestions()
             is CreateRecordAction.OnMoodClick -> onMoodClick(action.mood)
             is CreateRecordAction.OnNoteTextChange -> {}
-            CreateRecordAction.OnPauseAudioClick -> TODO()
-            CreateRecordAction.OnPlayAudioClick -> TODO()
+            CreateRecordAction.OnPauseAudioClick -> audioPlayer.pause()
+            CreateRecordAction.OnPlayAudioClick -> onPlayAudioClick()
             is CreateRecordAction.OnRemoveTopicClick -> onRemoveTopicClick(action.topic)
             CreateRecordAction.OnSaveClick -> onSaveClick()
             is CreateRecordAction.OnTitleTextChange -> onTitleTextChanged(action.text)
@@ -73,6 +83,37 @@ class CreateRecordViewModel(
             CreateRecordAction.OnCancelClick,
             CreateRecordAction.OnNavigationBackClick,
             CreateRecordAction.OnGoBack -> onShowConfirmLeaveDialog()
+        }
+    }
+
+    private fun onPlayAudioClick() {
+        if (state.value.playbackState == PlaybackState.PAUSED) {
+            audioPlayer.resume()
+        } else {
+            audioPlayer.play(
+                filePath = recordingDetails.filePath ?: throw IllegalArgumentException(
+                    "File path can't be null"
+                ),
+                onComplete = {
+                    _state.update {
+                        it.copy(
+                            playbackState = PlaybackState.STOPPED,
+                            durationPlayed = Duration.ZERO
+                        )
+                    }
+                }
+            )
+            durationJob = audioPlayer
+                .activeTrack
+                .filterNotNull()
+                .onEach { track ->
+                    _state.update { it.copy(
+                        playbackState = if (track.isPlaying)
+                            PlaybackState.PLAYING
+                                    else PlaybackState.PAUSED,
+                        durationPlayed = track.durationPlayed,
+                    ) }
+                }.launchIn(viewModelScope)
         }
     }
 
