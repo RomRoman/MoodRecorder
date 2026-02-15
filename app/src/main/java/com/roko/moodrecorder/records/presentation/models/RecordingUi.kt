@@ -9,6 +9,7 @@ data class RecordingUi(
     val title: String,
     val mood: MoodUi,
     val recordedAt: JavaInstant,
+    val audioFilePath: String,
     val note: String?,
     val topics: List<String>,
     val amplitudes: List<Float>,

@@ -5,6 +5,7 @@ package com.roko.moodrecorder.records.data.recording
 import android.content.Context
 import android.media.MediaRecorder
 import com.roko.moodrecorder.records.domain.recording.RecordingDetails
+import com.roko.moodrecorder.records.domain.recording.RecordingStorage
 import com.roko.moodrecorder.records.domain.recording.VoiceRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,6 @@ class AndroidVoiceRecorder(
 ): VoiceRecorder {
 
     companion object {
-        private const val TEMP_FILE_PREFIX = "temp_recording"
         private const val MAX_AMPLITUDE_VALUE = 26_000L // We consider as maximum laude voice we can record
     }
 
@@ -124,7 +124,7 @@ class AndroidVoiceRecorder(
         val id = UUID.randomUUID().toString()
         return File(
             context.cacheDir,
-            "${TEMP_FILE_PREFIX}_$id.mp4"
+            "${RecordingStorage.TEMP_FILE_PREFIX}_$id.${RecordingStorage.RECORDING_FILE_EXTENSION}"
         )
     }
 
