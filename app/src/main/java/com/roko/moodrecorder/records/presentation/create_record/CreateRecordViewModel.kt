@@ -45,8 +45,17 @@ class CreateRecordViewModel(
     private val eventChannel = Channel<CreateRecordEvent>()
     val events = eventChannel.receiveAsFlow()
 
+    private val restoredTopics = savedStateHandle.get<String>("topics")?.split(",")
     private val _state = MutableStateFlow(CreateRecordState(
-        playbackTotalDuration = recordingDetails.duration
+        playbackTotalDuration = recordingDetails.duration,
+        titleText = savedStateHandle["titleText"] ?: "",
+        noteText = savedStateHandle["noteText"] ?: "",
+        topics = restoredTopics ?: emptyList(),
+        mood = savedStateHandle.get<String>("mood")?.let {
+            MoodUi.valueOf(it)
+        },
+        showMoodSelector = savedStateHandle.get<String>("mood") == null,
+        canSaveRecord = savedStateHandle.get<Boolean>("canSaveRecord") == true,
     ))
     val state = _state
         .onStart {
@@ -54,6 +63,13 @@ class CreateRecordViewModel(
                 observeAtTopicText() // call here to launch observation once and lives while viewmodel is alive
                 hasLoadedInitialData = true
             }
+        }
+        .onEach { state ->
+            savedStateHandle["titleText"] = state.titleText
+            savedStateHandle["noteText"] = state.noteText
+            savedStateHandle["topics"] = state.topics.joinToString(",")
+            savedStateHandle["mood"] = state.mood?.name
+            savedStateHandle["canSaveRecord"] = state.canSaveRecord
         }
         .stateIn(
             scope = viewModelScope,
@@ -70,7 +86,7 @@ class CreateRecordViewModel(
             CreateRecordAction.OnDismissMoodSelector -> onDismissMoodSelector()
             CreateRecordAction.OnDismissTopicSuggestions -> onDismissTopicSuggestions()
             is CreateRecordAction.OnMoodClick -> onMoodClick(action.mood)
-            is CreateRecordAction.OnNoteTextChange -> {}
+            is CreateRecordAction.OnNoteTextChange -> onNoteTextChanged(action.text)
             CreateRecordAction.OnPauseAudioClick -> audioPlayer.pause()
             CreateRecordAction.OnPlayAudioClick -> onPlayAudioClick()
             is CreateRecordAction.OnRemoveTopicClick -> onRemoveTopicClick(action.topic)
@@ -84,6 +100,12 @@ class CreateRecordViewModel(
             CreateRecordAction.OnNavigationBackClick,
             CreateRecordAction.OnGoBack -> onShowConfirmLeaveDialog()
         }
+    }
+
+    private fun onNoteTextChanged(text: String) {
+        _state.update { it.copy(
+            noteText = text
+        ) }
     }
 
     private fun onPlayAudioClick() {
@@ -151,7 +173,8 @@ class CreateRecordViewModel(
     private fun onTitleTextChanged(title: String) {
         _state.update {
             it.copy(
-                titleText = title
+                titleText = title,
+                canSaveRecord = title.isNotBlank() && it.mood != null
             )
         }
     }
