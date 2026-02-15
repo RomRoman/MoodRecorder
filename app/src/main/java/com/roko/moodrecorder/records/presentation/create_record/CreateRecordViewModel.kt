@@ -8,7 +8,10 @@ import com.roko.moodrecorder.app.navigation.NavigationRoute
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable.Companion.asUnselectedItems
 import com.roko.moodrecorder.records.domain.recording.RecordingStorage
 import com.roko.moodrecorder.records.presentation.models.MoodUi
+import com.roko.moodrecorder.records.presentation.records_list.models.TrackSizeInfo
+import com.roko.moodrecorder.records.presentation.util.AmplitudeNormalizer
 import com.roko.moodrecorder.records.presentation.util.toRecordingDetails
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,12 +67,28 @@ class CreateRecordViewModel(
             CreateRecordAction.OnSaveClick -> onSaveClick()
             is CreateRecordAction.OnTitleTextChange -> onTitleTextChanged(action.text)
             is CreateRecordAction.OnTopicClick -> onTopicClick(action.topic)
-            is CreateRecordAction.OnTrackSizeAvailable -> TODO()
+            is CreateRecordAction.OnTrackSizeAvailable -> onTrackSizeAvailable(action.trackSize)
             CreateRecordAction.OnSelectMoodClick -> onSelectMoodClick()
             CreateRecordAction.OnDismissConfirmLeaveDialog -> onDismissConfirmLeaveDialog()
             CreateRecordAction.OnCancelClick,
             CreateRecordAction.OnNavigationBackClick,
             CreateRecordAction.OnGoBack -> onShowConfirmLeaveDialog()
+        }
+    }
+
+    private fun onTrackSizeAvailable(trackSizeInfo: TrackSizeInfo) {
+        viewModelScope.launch(Dispatchers.Default) {
+            val finalAmplitudes = AmplitudeNormalizer.normalize(
+                sourceAmplitudes = recordingDetails.amplitudes,
+                trackWidth = trackSizeInfo.trackWidth,
+                barWidth = trackSizeInfo.barWidth,
+                spacing = trackSizeInfo.spacing
+            )
+            _state.update {
+                it.copy(
+                    playbackAmplitudes = finalAmplitudes
+                )
+            }
         }
     }
 
