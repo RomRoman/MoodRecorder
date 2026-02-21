@@ -1,5 +1,6 @@
 package com.roko.moodrecorder.core.database.recordings
 
+import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
@@ -9,6 +10,7 @@ import com.roko.moodrecorder.core.database.record_topic_relation.RecordingsWithT
 import com.roko.moodrecorder.core.database.topics.TopicEntity
 import kotlinx.coroutines.flow.Flow
 
+@Dao
 interface RecordDao {
 
     @Query("SELECT * FROM recordingentity ORDER BY recordedAt DESC")
