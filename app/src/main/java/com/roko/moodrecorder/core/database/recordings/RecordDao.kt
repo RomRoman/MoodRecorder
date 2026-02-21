@@ -28,7 +28,7 @@ interface RecordDao {
     fun searchTopics(query: String): Flow<List<TopicEntity>>
 
     @Insert
-    suspend fun insertRecord(record: RecordingEntity): Int
+    suspend fun insertRecord(record: RecordingEntity): Long
 
     @Upsert
     suspend fun upsertTopic(topicEntity: TopicEntity)
@@ -44,7 +44,7 @@ interface RecordDao {
             upsertTopic(topic)
             insertRecordTopicCrossRef(
                 crossRef = RecordTopicCrossRef(
-                    recordId = recordId,
+                    recordId = recordId.toInt(),
                     topic = topic.topic
                 )
             )
