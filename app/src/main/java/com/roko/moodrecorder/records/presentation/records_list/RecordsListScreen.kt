@@ -166,7 +166,7 @@ fun RecordsListScreen(
                             onAction(RecordsListAction.OnPlayAudioClick(it))
                         },
                         onPauseClick = {
-                            onAction(RecordsListAction.OnPauseRecordingClick)
+                            onAction(RecordsListAction.OnPauseAudioClick)
                         },
                         onTrackSizeAvailable = { trackSize ->
                             onAction(RecordsListAction.OnTrackSizeAvailable(trackSize))

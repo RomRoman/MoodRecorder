@@ -6,6 +6,7 @@ import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable
 import com.roko.moodrecorder.core.presentation.util.UiText
 import com.roko.moodrecorder.records.domain.audio.AudioPayer
+import com.roko.moodrecorder.records.domain.mood_record.MoodRecord
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecordsDataSource
 import com.roko.moodrecorder.records.domain.recording.VoiceRecorder
 import com.roko.moodrecorder.records.presentation.models.MoodUi
@@ -75,8 +76,9 @@ class RecordsListViewModel(
             initialValue = RecordsListState()
         )
 
-    private val moodRecordings = moodRecordDataSource
+    private val filteredMoodRecordings = moodRecordDataSource
         .observeMoodRecords()
+        .filterByMoodAndTopics()
         .onEach { moodRecordings ->
             _state.update { it.copy(
                 hasMoodRecordings = moodRecordings.isNotEmpty(),
@@ -157,7 +159,7 @@ class RecordsListViewModel(
 
     private fun observeRecords() {
         combine(
-            moodRecordings,
+            filteredMoodRecordings,
             playingRecordId,
             audioPayer.activeTrack
         ) { moodRecordings, playingRecordId, activeTrack ->
@@ -307,13 +309,15 @@ class RecordsListViewModel(
 
     private fun observeFilters() {
         combine(
+            moodRecordDataSource.observeTopics(),
             selectedMoodFilters,
             selectedTopicFilters
-        ) { selectedMoods, selectedTopics ->
+        ) { allTopics, selectedMoods, selectedTopics ->
             _state.update { it.copy(
-                topics = it.topics.map { topic ->
-                    topic.copy(
-                        selected = selectedTopics.contains(topic.item)
+                topics = allTopics.map { topic ->
+                    Selectable(
+                        item = topic,
+                        selected = selectedTopics.contains(topic)
                     )
                 },
                 moods = MoodUi.entries.map { moodUi ->
@@ -396,6 +400,27 @@ class RecordsListViewModel(
                         else -> UiText.DynamicString(date.format(formatter))
                     }
                 }
+        }
+    }
+
+    private fun Flow<List<MoodRecord>>.filterByMoodAndTopics(): Flow<List<MoodRecord>> {
+        return combine(
+            this,
+            selectedTopicFilters,
+            selectedMoodFilters
+        ) { moodRecords, selectedTopics, selectedMoods ->
+            moodRecords.filter { moodRecord ->
+                val matchesMoodFilter = selectedMoods
+                    .takeIf { it.isNotEmpty() }
+                    ?.any { it.name ==  moodRecord.mood.name }
+                    ?: true
+                val matchesTopicFilter = selectedTopics
+                    .takeIf { it.isNotEmpty() }
+                    ?.any { it in moodRecord.topics }
+                    ?: true
+
+                matchesMoodFilter && matchesTopicFilter
+            }
         }
     }
 
