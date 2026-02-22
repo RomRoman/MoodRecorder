@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -27,7 +28,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
 import com.roko.moodrecorder.core.presentation.designsystem.theme.bgGradient
+import com.roko.moodrecorder.core.presentation.util.defaultShadow
 import com.roko.moodrecorder.records.presentation.models.MoodUi
+import com.roko.moodrecorder.records.presentation.settings.components.DefaultTopicSelectorCard
 import com.roko.moodrecorder.records.presentation.settings.components.MoodCard
 import org.koin.androidx.compose.koinViewModel
 
@@ -97,8 +100,38 @@ fun SettingsScreen(
         ) {
             MoodCard(
                 selectedMood = state.selectedMood,
-                onMoodClick = { onAction(SettingsAction.OnMoodClick(it)) }
+                onMoodClick = { onAction(SettingsAction.OnMoodClick(it)) },
+                modifier = Modifier
+                    .defaultShadow(shape = RoundedCornerShape(8.dp))
             )
+
+            DefaultTopicSelectorCard(
+                topics = state.topics,
+                searchText = state.searchText,
+                topicSuggestions = state.suggestedTopics,
+                showCreateTopicOption = state.showCreateTopicOption,
+                showSuggestionsDropDown = state.isTopicSuggestionsVisible,
+                canInputText = state.isTopicTextInputVisible,
+                onSearchTextChange = {
+                    onAction(SettingsAction.OnSearchTextChange(it))
+                },
+                onToggleCanEnterTopic = {
+                    onAction(SettingsAction.OnAddButtonClick)
+                },
+                onAddTopicClick = {
+                    onAction(SettingsAction.OnSelectTopicClick(it))
+                },
+                onRemoveTopicClick = {
+                    onAction(SettingsAction.OnRemoveTopicClick(it))
+                },
+                onDismissSuggestionsDropDown = {
+                    onAction(SettingsAction.OnDismissTopicDropDown)
+                },
+                modifier = Modifier
+                    .defaultShadow(shape = RoundedCornerShape(8.dp))
+
+            )
+
         }
     }
 

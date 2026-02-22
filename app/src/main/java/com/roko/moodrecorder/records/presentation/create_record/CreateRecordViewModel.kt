@@ -18,13 +18,17 @@ import com.roko.moodrecorder.records.presentation.records_list.models.TrackSizeI
 import com.roko.moodrecorder.records.presentation.util.AmplitudeNormalizer
 import com.roko.moodrecorder.records.presentation.util.toRecordingDetails
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -191,15 +195,28 @@ class CreateRecordViewModel(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     private fun observeAtTopicText() {
         state
             .map { it.addTopicText }
             .distinctUntilChanged()
             .debounce(300)
-            .onEach { query ->
-                _state.update { it.copy(
-                    showTopicSuggestions = query.isNotBlank() && query.trim() !in it.topics,
-                    searchResults = listOf("hello", "weekend", "friday").asUnselectedItems() // TODO: real request ot DB
+            .flatMapLatest { topicText ->
+                if (topicText.isNotBlank()) {
+                    moodRecordDataSource.searchTopics(topicText)
+                } else emptyFlow()
+            }
+            .onEach { searchResult ->
+                _state.update {
+                    val filteredNonAddedResult = searchResult - it.topics.toSet()
+                    val searchText = it.addTopicText.trim()
+                    val isNewTopic = searchText !in filteredNonAddedResult
+                            && searchText !in it.topics
+                            && searchText.isNotBlank()
+                    it.copy(
+                        searchResults = filteredNonAddedResult.asUnselectedItems(),
+                        showTopicSuggestions = searchResult.isNotEmpty() || isNewTopic,
+                        showCreateTopicOption = isNewTopic
                 ) }
             }
             .launchIn(viewModelScope)
