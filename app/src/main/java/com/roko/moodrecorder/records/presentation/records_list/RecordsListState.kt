@@ -22,10 +22,10 @@ data class RecordsListState(
     val hasMoodRecordings: Boolean = false,
     val hasActiveTopicFilters: Boolean = false,
     val hasActiveMoodFilters: Boolean = false,
-    val isLoadingData: Boolean = false,
+    val isLoadingData: Boolean = true,
     val recordingState: RecordingState = RecordingState.NOT_RECORDING,
     val moods: List<Selectable<MoodUi>> = emptyList(),
-    val topics: List<Selectable<String>> = listOf("Cats", "Dogs", "Cars", "Work").asUnselectedItems(),
+    val topics: List<Selectable<String>> = emptyList(),
     val moodChipContent: MoodChipContent = MoodChipContent(),
     val selectedFilterChip: FilterChip? = null,
     val topicChipTitle: UiText = UiText.StringResource(R.string.all_topics)

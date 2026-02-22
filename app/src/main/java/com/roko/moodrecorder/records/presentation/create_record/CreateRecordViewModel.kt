@@ -7,6 +7,9 @@ import androidx.navigation.toRoute
 import com.roko.moodrecorder.app.navigation.NavigationRoute
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable.Companion.asUnselectedItems
 import com.roko.moodrecorder.records.domain.audio.AudioPayer
+import com.roko.moodrecorder.records.domain.mood_record.Mood
+import com.roko.moodrecorder.records.domain.mood_record.MoodRecord
+import com.roko.moodrecorder.records.domain.mood_record.MoodRecordsDataSource
 import com.roko.moodrecorder.records.domain.recording.RecordingStorage
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import com.roko.moodrecorder.records.presentation.models.PlaybackState
@@ -29,12 +32,15 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
+import kotlin.math.truncate
 import kotlin.time.Duration
 
 class CreateRecordViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val recordingStorage: RecordingStorage,
     private val audioPlayer: AudioPayer,
+    private val moodRecordDataSource: MoodRecordsDataSource
 ) : ViewModel() {
 
     private var hasLoadedInitialData = false
@@ -54,6 +60,7 @@ class CreateRecordViewModel(
         mood = savedStateHandle.get<String>("mood")?.let {
             MoodUi.valueOf(it)
         },
+        showCreateTopicOption = true,
         showMoodSelector = savedStateHandle.get<String>("mood") == null,
         canSaveRecord = savedStateHandle.get<Boolean>("canSaveRecord") == true,
     ))
@@ -180,7 +187,7 @@ class CreateRecordViewModel(
     }
 
     private fun onSaveClick() {
-        if (recordingDetails.filePath == null) {
+        if (recordingDetails.filePath == null || !state.value.canSaveRecord) {
             return
         }
         viewModelScope.launch {
@@ -192,8 +199,21 @@ class CreateRecordViewModel(
                 return@launch
             }
 
-            // TODO: create record and save to DB
-
+            val currentState = state.value
+            val moodRecord = MoodRecord(
+                mood = currentState.mood?.let {
+                    Mood.valueOf(it.name)
+                } ?: throw IllegalStateException("Mood must be set before saving!"),
+                title = currentState.titleText.trim(),
+                note = currentState.noteText.ifBlank { null },
+                topics = currentState.topics,
+                audioFilePath = savedFilePath,
+                audioPlaybackLength = recordingDetails.duration,
+                audioAmplitudes = recordingDetails.amplitudes,
+                recordedAt = Instant.now()
+            )
+            moodRecordDataSource.insertMoodRecord(moodRecord)
+            eventChannel.send(CreateRecordEvent.RecordSuccessfullySaved)
         }
 
     }

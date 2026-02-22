@@ -82,6 +82,9 @@ fun CreateRecordRoot(
                 ).show()
                 onConfirmLeave
             }
+            CreateRecordEvent.RecordSuccessfullySaved -> {
+                onConfirmLeave()
+            }
         }
     }
 

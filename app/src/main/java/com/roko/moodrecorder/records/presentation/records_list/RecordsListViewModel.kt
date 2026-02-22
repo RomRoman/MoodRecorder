@@ -6,17 +6,27 @@ import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.dropdowns.Selectable
 import com.roko.moodrecorder.core.presentation.util.UiText
 import com.roko.moodrecorder.records.domain.audio.AudioPayer
+import com.roko.moodrecorder.records.domain.mood_record.MoodRecord
+import com.roko.moodrecorder.records.domain.mood_record.MoodRecordsDataSource
 import com.roko.moodrecorder.records.domain.recording.VoiceRecorder
 import com.roko.moodrecorder.records.presentation.models.MoodUi
+import com.roko.moodrecorder.records.presentation.models.PlaybackState
+import com.roko.moodrecorder.records.presentation.models.RecordingUi
 import com.roko.moodrecorder.records.presentation.records_list.models.AudioCaptureMethod
 import com.roko.moodrecorder.records.presentation.records_list.models.FilterChip
 import com.roko.moodrecorder.records.presentation.records_list.models.MoodChipContent
 import com.roko.moodrecorder.records.presentation.records_list.models.RecordingState
+import com.roko.moodrecorder.records.presentation.records_list.models.TrackSizeInfo
+import com.roko.moodrecorder.records.presentation.util.AmplitudeNormalizer
+import com.roko.moodrecorder.records.presentation.util.toMoodRecordUi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -25,12 +35,16 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class RecordsListViewModel(
     private val voiceRecorder: VoiceRecorder,
-    private val audioPayer: AudioPayer
+    private val audioPayer: AudioPayer,
+    private val moodRecordDataSource: MoodRecordsDataSource
 ) : ViewModel() {
 
     companion object {
@@ -42,6 +56,7 @@ class RecordsListViewModel(
     private val playingRecordId = MutableStateFlow<Int?>(null)
     private val selectedMoodFilters = MutableStateFlow<List<MoodUi>>(emptyList())
     private val selectedTopicFilters = MutableStateFlow<List<String>>(emptyList())
+    private val audioTrackSizeInfo = MutableStateFlow<TrackSizeInfo?>(null)
 
     private val eventChannel = Channel<RecordsEvent>()
     val events = eventChannel.receiveAsFlow()
@@ -51,6 +66,7 @@ class RecordsListViewModel(
         .onStart {
             if (!hasLoadedInitialData) {
                 observeFilters()
+                observeRecords()
                 hasLoadedInitialData = true
             }
         }
@@ -59,6 +75,31 @@ class RecordsListViewModel(
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = RecordsListState()
         )
+
+    private val filteredMoodRecordings = moodRecordDataSource
+        .observeMoodRecords()
+        .filterByMoodAndTopics()
+        .onEach { moodRecordings ->
+            _state.update { it.copy(
+                hasMoodRecordings = moodRecordings.isNotEmpty(),
+                isLoadingData = false
+            ) }
+        }
+        .combine(audioTrackSizeInfo) { moodRecords, trackSizeInfo ->
+            if (trackSizeInfo != null) {
+                moodRecords.map { moodRecord ->
+                    moodRecord.copy(
+                        audioAmplitudes = AmplitudeNormalizer.normalize(
+                            sourceAmplitudes = moodRecord.audioAmplitudes,
+                            trackWidth = trackSizeInfo.trackWidth,
+                            barWidth = trackSizeInfo.barWidth,
+                            spacing = trackSizeInfo.spacing
+                        )
+                    )
+                }
+            } else moodRecords
+        }
+        .flowOn(Dispatchers.Default)
 
     fun onAction(action: RecordsListAction) {
         when (action) {
@@ -101,7 +142,9 @@ class RecordsListViewModel(
             RecordsListAction.OnRecordButtonLongClick -> {
                 startRecording(captureMethod = AudioCaptureMethod.QUICK)
             }
-            is RecordsListAction.OnTrackSizeAvailable -> TODO()
+            is RecordsListAction.OnTrackSizeAvailable -> {
+                audioTrackSizeInfo.update { action.trackSizeInfo }
+            }
             is RecordsListAction.OnPlayAudioClick -> onPlayAudioClick(action.recordingId)
             RecordsListAction.OnPauseAudioClick -> audioPayer.pause()
             RecordsListAction.OnAudioRecordingPermissionGranted -> {
@@ -112,6 +155,35 @@ class RecordsListViewModel(
             RecordsListAction.OnCompleteRecordingClick -> stopRecording()
             RecordsListAction.OnResumeRecordingClick -> resumeRecording()
         }
+    }
+
+    private fun observeRecords() {
+        combine(
+            filteredMoodRecordings,
+            playingRecordId,
+            audioPayer.activeTrack
+        ) { moodRecordings, playingRecordId, activeTrack ->
+            if (playingRecordId == null || activeTrack == null) {
+                return@combine moodRecordings.map { it.toMoodRecordUi() }
+            }
+
+            moodRecordings.map { moodRecord ->
+                if (moodRecord.id == playingRecordId) {
+                    moodRecord.toMoodRecordUi(
+                        currentPlaybackDuration = activeTrack.durationPlayed,
+                        playbackState = if (activeTrack.isPlaying) PlaybackState.PLAYING else PlaybackState.PAUSED
+                    )
+                } else moodRecord.toMoodRecordUi()
+            }
+        }
+            .groupByRelativeDate()
+            .onEach { groupedMoodRecordsUi ->
+                _state.update { it.copy(
+                    moodRecordings = groupedMoodRecordsUi
+                ) }
+            }
+            .flowOn(Dispatchers.Default)
+            .launchIn(viewModelScope)
     }
 
     private fun onPlayAudioClick(recordingId: Int) {
@@ -237,13 +309,15 @@ class RecordsListViewModel(
 
     private fun observeFilters() {
         combine(
+            moodRecordDataSource.observeTopics(),
             selectedMoodFilters,
             selectedTopicFilters
-        ) { selectedMoods, selectedTopics ->
+        ) { allTopics, selectedMoods, selectedTopics ->
             _state.update { it.copy(
-                topics = it.topics.map { topic ->
-                    topic.copy(
-                        selected = selectedTopics.contains(topic.item)
+                topics = allTopics.map { topic ->
+                    Selectable(
+                        item = topic,
+                        selected = selectedTopics.contains(topic)
                     )
                 },
                 moods = MoodUi.entries.map { moodUi ->
@@ -300,6 +374,52 @@ class RecordsListViewModel(
                         uiTexts = moodNames.take(2).toTypedArray()
                     )
                 )
+            }
+        }
+    }
+
+    private fun Flow<List<RecordingUi>>.groupByRelativeDate(): Flow<Map<UiText, List<RecordingUi>>> {
+        val formatter = DateTimeFormatter.ofPattern("dd MMM")
+        val today = LocalDate.now()
+        return map { recordingsUi ->
+            recordingsUi
+                .groupBy { recordingUi ->
+                    LocalDate.ofInstant(
+                        recordingUi.recordedAt,
+                        ZoneId.systemDefault()
+                    )
+                }
+                .mapValues { (_, moodRecordsUi) ->
+                    moodRecordsUi.sortedByDescending { it.recordedAt }
+                }
+                .toSortedMap(compareByDescending { it })
+                .mapKeys { (date, _) ->
+                    when(date) {
+                        today -> UiText.StringResource(R.string.today)
+                        today.minusDays(1) -> UiText.StringResource(R.string.yesterday)
+                        else -> UiText.DynamicString(date.format(formatter))
+                    }
+                }
+        }
+    }
+
+    private fun Flow<List<MoodRecord>>.filterByMoodAndTopics(): Flow<List<MoodRecord>> {
+        return combine(
+            this,
+            selectedTopicFilters,
+            selectedMoodFilters
+        ) { moodRecords, selectedTopics, selectedMoods ->
+            moodRecords.filter { moodRecord ->
+                val matchesMoodFilter = selectedMoods
+                    .takeIf { it.isNotEmpty() }
+                    ?.any { it.name ==  moodRecord.mood.name }
+                    ?: true
+                val matchesTopicFilter = selectedTopics
+                    .takeIf { it.isNotEmpty() }
+                    ?.any { it in moodRecord.topics }
+                    ?: true
+
+                matchesMoodFilter && matchesTopicFilter
             }
         }
     }
