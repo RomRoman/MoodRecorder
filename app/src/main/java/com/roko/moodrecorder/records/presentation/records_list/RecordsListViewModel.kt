@@ -103,7 +103,7 @@ class RecordsListViewModel(
 
     fun onAction(action: RecordsListAction) {
         when (action) {
-            RecordsListAction.OnSettingsClick -> TODO("Settings not implemented")
+            RecordsListAction.OnSettingsClick -> { }
             RecordsListAction.OnMoodChipClick -> {
                 _state.update { it.copy(selectedFilterChip = FilterChip.MOODS) }
             }

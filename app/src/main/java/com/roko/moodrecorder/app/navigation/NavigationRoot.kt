@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.roko.moodrecorder.records.presentation.create_record.CreateRecordRoot
 import com.roko.moodrecorder.records.presentation.records_list.RecordsListRoot
+import com.roko.moodrecorder.records.presentation.settings.SettingsRoot
 import com.roko.moodrecorder.records.presentation.util.toCreateMoodRecordingRoute
 
 @Composable
@@ -21,6 +22,9 @@ fun NavigationRoot(
             RecordsListRoot(
                 onNavigateToCreateMoodRecord = { details ->
                     navController.navigate(details.toCreateMoodRecordingRoute())
+                },
+                onNavigateToSettings = {
+                    navController.navigate(NavigationRoute.SettingsScreen)
                 }
             )
         }
@@ -30,6 +34,14 @@ fun NavigationRoot(
                 onConfirmLeave = navController::navigateUp
             )
         }
+
+        composable<NavigationRoute.SettingsScreen> {
+            SettingsRoot(
+                onGoBack = navController::navigateUp
+            )
+        }
+
+
     }
 
 }
