@@ -55,7 +55,11 @@ class SettingsViewModel(
 
     private fun onMoodClick(mood: MoodUi) {
         viewModelScope.launch {
-            settingsPreferences.saveDefaultMood(Mood.valueOf(mood.name))
+            if (mood == state.value.selectedMood) {
+                settingsPreferences.saveDefaultMood(null)
+            } else {
+                settingsPreferences.saveDefaultMood(Mood.valueOf(mood.name))
+            }
         }
     }
 
@@ -74,7 +78,7 @@ class SettingsViewModel(
        ) { topics, mood ->
            _state.update { it.copy(
                topics = topics,
-               selectedMood = MoodUi.valueOf(mood.name)
+               selectedMood = mood?.let { MoodUi.valueOf(mood.name) }
            ) }
        }.launchIn(viewModelScope)
     }

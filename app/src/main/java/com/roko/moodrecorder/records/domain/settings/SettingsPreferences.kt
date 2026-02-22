@@ -7,6 +7,6 @@ interface SettingsPreferences {
     suspend fun saveDefaultTopics(topics: List<String>)
     fun observeDefaultTopics(): Flow<List<String>>
 
-    suspend fun saveDefaultMood(mood: Mood)
-    fun observeDefaultMood(): Flow<Mood>
+    suspend fun saveDefaultMood(mood: Mood?)
+    fun observeDefaultMood(): Flow<Mood?>
 }

@@ -27,7 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
 import com.roko.moodrecorder.core.presentation.designsystem.theme.bgGradient
-import com.roko.moodrecorder.core.presentation.designsystem.theme.btnGradient
+import com.roko.moodrecorder.records.presentation.models.MoodUi
+import com.roko.moodrecorder.records.presentation.settings.components.MoodCard
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -93,7 +94,12 @@ fun SettingsScreen(
                 .padding(innerPadding)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {  }
+        ) {
+            MoodCard(
+                selectedMood = state.selectedMood,
+                onMoodClick = { onAction(SettingsAction.OnMoodClick(it)) }
+            )
+        }
     }
 
 }
@@ -103,7 +109,9 @@ fun SettingsScreen(
 private fun Preview() {
     MoodRecorderTheme {
         SettingsScreen(
-            state = SettingsState(),
+            state = SettingsState(
+                selectedMood = MoodUi.EXCITED
+            ),
             onAction = {}
         )
     }

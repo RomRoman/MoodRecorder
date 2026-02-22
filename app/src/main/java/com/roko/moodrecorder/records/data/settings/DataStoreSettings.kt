@@ -40,18 +40,22 @@ class DataStoreSettings(
             .distinctUntilChanged()
     }
 
-    override suspend fun saveDefaultMood(mood: Mood) {
+    override suspend fun saveDefaultMood(mood: Mood?) {
         context.settingsDataStore.edit { prefs ->
-            prefs[moodKey] = mood.name
+            if (mood == null) {
+                prefs.remove(moodKey)
+            } else {
+                prefs[moodKey] = mood.name
+            }
         }
     }
 
-    override fun observeDefaultMood(): Flow<Mood> {
+    override fun observeDefaultMood(): Flow<Mood?> {
         return context
             .settingsDataStore
             .data
             .map { prefs ->
-                prefs[moodKey]?.let { Mood.valueOf(it) } ?: Mood.NEUTRAL
+                prefs[moodKey]?.let { Mood.valueOf(it) }
             }
             .distinctUntilChanged()
     }
