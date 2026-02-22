@@ -4,10 +4,12 @@ import com.roko.moodrecorder.records.data.audio.AndroidAudioPlayer
 import com.roko.moodrecorder.records.data.mood_record.RoomMoodRecordDataSource
 import com.roko.moodrecorder.records.data.recording.AndroidVoiceRecorder
 import com.roko.moodrecorder.records.data.recording.InternalRecordingStorage
+import com.roko.moodrecorder.records.data.settings.DataStoreSettings
 import com.roko.moodrecorder.records.domain.audio.AudioPayer
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecordsDataSource
 import com.roko.moodrecorder.records.domain.recording.RecordingStorage
 import com.roko.moodrecorder.records.domain.recording.VoiceRecorder
+import com.roko.moodrecorder.records.domain.settings.SettingsPreferences
 import com.roko.moodrecorder.records.presentation.create_record.CreateRecordViewModel
 import com.roko.moodrecorder.records.presentation.records_list.RecordsListViewModel
 import com.roko.moodrecorder.records.presentation.settings.SettingsViewModel
@@ -29,6 +31,8 @@ val recordModule = module {
     singleOf(::InternalRecordingStorage) bind RecordingStorage::class
     singleOf(::AndroidAudioPlayer) bind AudioPayer::class
     singleOf(::RoomMoodRecordDataSource) bind MoodRecordsDataSource::class
+    singleOf(::DataStoreSettings) bind SettingsPreferences::class
+
 
     viewModelOf(::RecordsListViewModel)
     viewModelOf(::CreateRecordViewModel)

@@ -11,6 +11,7 @@ import com.roko.moodrecorder.records.domain.mood_record.Mood
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecord
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecordsDataSource
 import com.roko.moodrecorder.records.domain.recording.RecordingStorage
+import com.roko.moodrecorder.records.domain.settings.SettingsPreferences
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 import com.roko.moodrecorder.records.presentation.models.PlaybackState
 import com.roko.moodrecorder.records.presentation.records_list.models.TrackSizeInfo
@@ -30,17 +31,18 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
-import kotlin.math.truncate
 import kotlin.time.Duration
 
 class CreateRecordViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val recordingStorage: RecordingStorage,
     private val audioPlayer: AudioPayer,
-    private val moodRecordDataSource: MoodRecordsDataSource
+    private val moodRecordDataSource: MoodRecordsDataSource,
+    private val settingsPreferences: SettingsPreferences
 ) : ViewModel() {
 
     private var hasLoadedInitialData = false
@@ -68,6 +70,7 @@ class CreateRecordViewModel(
         .onStart {
             if (!hasLoadedInitialData) {
                 observeAtTopicText() // call here to launch observation once and lives while viewmodel is alive
+                fetchDefaultSettings()
                 hasLoadedInitialData = true
             }
         }
@@ -107,6 +110,28 @@ class CreateRecordViewModel(
             CreateRecordAction.OnNavigationBackClick,
             CreateRecordAction.OnGoBack -> onShowConfirmLeaveDialog()
         }
+    }
+
+    private fun fetchDefaultSettings() {
+        settingsPreferences
+            .observeDefaultMood()
+            .take(1) // takes only first emission
+            .onEach { defaultMood ->
+                _state.update {  it.copy(
+                    selectedMood = MoodUi.valueOf(defaultMood.name)
+                ) }
+            }
+            .launchIn(viewModelScope)
+
+        settingsPreferences
+            .observeDefaultTopics()
+            .take(1) // takes only first emission
+            .onEach { defaultTopics ->
+                _state.update {  it.copy(
+                    topics = defaultTopics
+                ) }
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun onNoteTextChanged(text: String) {
