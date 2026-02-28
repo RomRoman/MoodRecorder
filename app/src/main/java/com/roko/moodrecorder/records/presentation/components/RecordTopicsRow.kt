@@ -1,4 +1,4 @@
-package com.roko.moodrecorder.records.presentation.create_record.components
+package com.roko.moodrecorder.records.presentation.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

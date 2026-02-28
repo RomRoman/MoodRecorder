@@ -85,7 +85,7 @@ fun MoodItem(
 
 @Preview(showBackground = true)
 @Composable
-private fun SelectMoodSheetPreview() {
+private fun MoodSelectRowPreview() {
     MoodRecorderTheme {
             MoodSelectorRow(
                 selectedMood = MoodUi.PEACEFUL,

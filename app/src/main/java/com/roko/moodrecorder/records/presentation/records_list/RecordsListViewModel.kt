@@ -154,6 +154,7 @@ class RecordsListViewModel(
             RecordsListAction.OnCancelRecording -> cancelRecording()
             RecordsListAction.OnCompleteRecordingClick -> stopRecording()
             RecordsListAction.OnResumeRecordingClick -> resumeRecording()
+            else -> Unit
         }
     }
 

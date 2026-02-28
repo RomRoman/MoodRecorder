@@ -14,5 +14,10 @@ sealed interface NavigationRoute {
     ): NavigationRoute
 
     @Serializable
+    data class EditDetailsRecord(
+        val recordingId: Int
+    ): NavigationRoute
+
+    @Serializable
     data object SettingsScreen: NavigationRoute
 }

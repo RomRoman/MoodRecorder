@@ -15,6 +15,7 @@ sealed interface RecordsListAction {
     data object OnRequestPermissionQuickRecording: RecordsListAction
     data object OnRecordButtonLongClick: RecordsListAction
     data object OnSettingsClick: RecordsListAction
+    data class OnItemClick(val recordingId: Int): RecordsListAction
     data object OnPauseRecordingClick : RecordsListAction
     data object OnResumeRecordingClick : RecordsListAction
     data object OnCompleteRecordingClick : RecordsListAction

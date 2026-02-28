@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.roko.moodrecorder.records.presentation.create_record.components
+package com.roko.moodrecorder.records.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +28,6 @@ import com.roko.moodrecorder.R
 import com.roko.moodrecorder.core.presentation.designsystem.buttons.PrimaryButton
 import com.roko.moodrecorder.core.presentation.designsystem.buttons.SecondaryButton
 import com.roko.moodrecorder.core.presentation.designsystem.theme.MoodRecorderTheme
-import com.roko.moodrecorder.records.presentation.components.MoodSelectorRow
 import com.roko.moodrecorder.records.presentation.models.MoodUi
 
 @OptIn(ExperimentalMaterial3Api::class)

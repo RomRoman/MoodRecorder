@@ -39,6 +39,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun RecordsListRoot(
     onNavigateToCreateMoodRecord: (RecordingDetails) -> Unit,
+    onNavigateToEditDetailsMoodRecord: (recordId: Int) -> Unit,
     onNavigateToSettings: () -> Unit,
     viewModel: RecordsListViewModel = koinViewModel()
 ) {
@@ -82,6 +83,7 @@ fun RecordsListRoot(
         onAction = { action ->
             when(action) {
                 is RecordsListAction.OnSettingsClick -> onNavigateToSettings()
+                is RecordsListAction.OnItemClick -> onNavigateToEditDetailsMoodRecord(action.recordingId)
                 else -> Unit
             }
             viewModel.onAction(action)
@@ -169,6 +171,9 @@ fun RecordsListScreen(
                 else -> {
                     MoodRecordingsList(
                         sectionsByDate = state.moodRecordingSections,
+                        onItemClick = {
+                            onAction(RecordsListAction.OnItemClick(it))
+                        },
                         onPlayClick = {
                             onAction(RecordsListAction.OnPlayAudioClick(it))
                         },

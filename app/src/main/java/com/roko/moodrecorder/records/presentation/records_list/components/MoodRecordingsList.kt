@@ -1,5 +1,6 @@
 package com.roko.moodrecorder.records.presentation.records_list.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import java.time.ZonedDateTime
 @Composable
 fun MoodRecordingsList(
     sectionsByDate: List<RecordingDaySection>,
+    onItemClick: (recordingId: Int) -> Unit,
     onPlayClick: (recordingId: Int) -> Unit,
     onPauseClick: () -> Unit,
     onTrackSizeAvailable: (TrackSizeInfo) -> Unit,
@@ -66,7 +68,11 @@ fun MoodRecordingsList(
                     onPlayClick = { onPlayClick(recording.id) },
                     onPauseClick = onPauseClick,
                     onTrackSizeAvailable = onTrackSizeAvailable,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onItemClick(recording.id)
+                        }
                 )
 
             }
@@ -105,6 +111,7 @@ private fun MoodRecordingsListPreview() {
     MoodRecorderTheme {
         MoodRecordingsList(
             sectionsByDate = sections,
+            onItemClick = {},
             onPlayClick = {},
             onPauseClick = {},
             onTrackSizeAvailable = {},

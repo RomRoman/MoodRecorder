@@ -58,4 +58,8 @@
     <string name="error_saving_file">Saving the file failed!</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
+    <string name="edit_entry">Edit entry</string>
+    <string name="update_entry">Update entry</string>
+    <string name="update">Update</string>
+    <string name="discard_updates">Discard update of recording details</string>
 </resources>

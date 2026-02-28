@@ -11,6 +11,7 @@ import com.roko.moodrecorder.records.domain.recording.RecordingStorage
 import com.roko.moodrecorder.records.domain.recording.VoiceRecorder
 import com.roko.moodrecorder.records.domain.settings.SettingsPreferences
 import com.roko.moodrecorder.records.presentation.create_record.CreateRecordViewModel
+import com.roko.moodrecorder.records.presentation.edit_details_record.EditDetailsRecordViewModel
 import com.roko.moodrecorder.records.presentation.records_list.RecordsListViewModel
 import com.roko.moodrecorder.records.presentation.settings.SettingsViewModel
 import org.koin.android.ext.koin.androidApplication
@@ -37,5 +38,7 @@ val recordModule = module {
     viewModelOf(::RecordsListViewModel)
     viewModelOf(::CreateRecordViewModel)
     viewModelOf(::SettingsViewModel)
+    viewModelOf(::EditDetailsRecordViewModel)
+
 
 }

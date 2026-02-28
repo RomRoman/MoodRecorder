@@ -60,8 +60,8 @@ import com.roko.moodrecorder.core.presentation.designsystem.theme.secondary70
 import com.roko.moodrecorder.core.presentation.designsystem.theme.secondary95
 import com.roko.moodrecorder.core.presentation.util.ObserveAsEvents
 import com.roko.moodrecorder.records.presentation.components.MoodRecordingPlayer
-import com.roko.moodrecorder.records.presentation.create_record.components.RecordTopicsRow
-import com.roko.moodrecorder.records.presentation.create_record.components.SelectMoodSheet
+import com.roko.moodrecorder.records.presentation.components.RecordTopicsRow
+import com.roko.moodrecorder.records.presentation.components.SelectMoodSheet
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -80,7 +80,7 @@ fun CreateRecordRoot(
                     context.getString(R.string.error_saving_file),
                     Toast.LENGTH_LONG
                 ).show()
-                onConfirmLeave
+                onConfirmLeave()
             }
             CreateRecordEvent.RecordSuccessfullySaved -> {
                 onConfirmLeave()

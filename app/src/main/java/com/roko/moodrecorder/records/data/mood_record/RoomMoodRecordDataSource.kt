@@ -2,6 +2,7 @@ package com.roko.moodrecorder.records.data.mood_record
 
 import com.roko.moodrecorder.core.database.recordings.RecordDao
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecord
+import com.roko.moodrecorder.records.domain.mood_record.MoodRecordUpdate
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecordsDataSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -15,6 +16,14 @@ class RoomMoodRecordDataSource(
             .observeRecordings()
             .map { recordsWithTopics ->
                 recordsWithTopics.map { it.toMoodRecord() }
+            }
+    }
+
+    override fun observeMoodRecord(id: Int): Flow<MoodRecord> {
+        return moodRecordDao
+            .observeRecord(id)
+            .map { recordWithTopics ->
+                recordWithTopics.toMoodRecord()
             }
     }
 
@@ -38,5 +47,8 @@ class RoomMoodRecordDataSource(
         moodRecordDao.insertRecordWithTopics(moodRecord.toRecordingsWithTopics())
     }
 
+    override suspend fun updateMoodRecord(moodRecord: MoodRecordUpdate) {
+        moodRecordDao.updateRecordWithTopics(moodRecord.toRecordingWithTopics())
+    }
 
 }

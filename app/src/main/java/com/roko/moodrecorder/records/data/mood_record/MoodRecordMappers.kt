@@ -1,9 +1,11 @@
 package com.roko.moodrecorder.records.data.mood_record
 
 import com.roko.moodrecorder.core.database.record_topic_relation.RecordingsWithTopics
+import com.roko.moodrecorder.core.database.record_topic_relation.RecordingsWithTopicsUpdate
 import com.roko.moodrecorder.core.database.recordings.RecordingEntity
 import com.roko.moodrecorder.core.database.topics.TopicEntity
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecord
+import com.roko.moodrecorder.records.domain.mood_record.MoodRecordUpdate
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -35,5 +37,22 @@ fun MoodRecord.toRecordingsWithTopics(): RecordingsWithTopics {
         ),
         topics = topics.map { TopicEntity(it) }
 
+    )
+}
+
+fun MoodRecordUpdate.toRecordingWithTopics(): RecordingsWithTopicsUpdate {
+    return RecordingsWithTopicsUpdate(
+        record = RecordingEntity(
+            recordId = id,
+            title = title,
+            mood = mood,
+            note = note,
+            audioFile = audioFilePath,
+            audioPlaybackLength = audioPlaybackLength.inWholeMilliseconds,
+            audioAmplitudes = audioAmplitudes,
+            recordedAt = updatedAt.toEpochMilli()
+        ),
+        addedTopics = addedTopics.map { TopicEntity(it) },
+        topicsToDelete = deletedTopics.map { TopicEntity(it) }
     )
 }
