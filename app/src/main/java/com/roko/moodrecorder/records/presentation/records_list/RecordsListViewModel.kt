@@ -271,7 +271,18 @@ class RecordsListViewModel(
             if(recordingDetails.duration < MIN_RECORDING_DURATION) {
                 eventChannel.send(RecordsEvent.RecordingTooShort)
             } else {
-                eventChannel.send(RecordsEvent.OnDoneRecording(recordingDetails))
+                eventChannel.send(RecordsEvent.OnDoneRecording(
+                    recordingDetails = recordingDetails.copy(
+                        // Normalize real amplitudes to fit maximum size to pass in Bundle when navigating
+                        // 10_000 pixels where chosen as maximum possible width
+                        amplitudes = AmplitudeNormalizer.normalize(
+                            sourceAmplitudes = recordingDetails.amplitudes,
+                            trackWidth = 10_000f, // max width in pixels
+                            barWidth = 20f,
+                            spacing = 15f
+                        )
+                    )
+                ))
             }
         }
     }
