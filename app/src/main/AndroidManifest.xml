@@ -24,7 +24,29 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <intent-filter>
+                <action android:name="com.roko.CREATE_MOOD_RECORDING" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="https"
+                    android:host="moodrecordings.com"
+                    android:path="/records" />
+            </intent-filter>
         </activity>
+
+        <receiver android:name=".app.widget.RecordMoodWidgetReceiver"
+            android:label="@string/create_new_entry_widget"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/record_mood_widget_info" />
+        </receiver>
+
     </application>
 
 </manifest>

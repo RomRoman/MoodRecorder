@@ -1,5 +1,6 @@
 package com.roko.moodrecorder.records.presentation.records_list
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.roko.moodrecorder.R
@@ -44,7 +45,8 @@ import kotlin.time.Duration.Companion.seconds
 class RecordsListViewModel(
     private val voiceRecorder: VoiceRecorder,
     private val audioPayer: AudioPayer,
-    private val moodRecordDataSource: MoodRecordsDataSource
+    private val moodRecordDataSource: MoodRecordsDataSource,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     companion object {
@@ -67,6 +69,7 @@ class RecordsListViewModel(
             if (!hasLoadedInitialData) {
                 observeFilters()
                 observeRecords()
+                fetchNavArgs()
                 hasLoadedInitialData = true
             }
         }
@@ -154,6 +157,16 @@ class RecordsListViewModel(
             RecordsListAction.OnCancelRecording -> cancelRecording()
             RecordsListAction.OnCompleteRecordingClick -> stopRecording()
             RecordsListAction.OnResumeRecordingClick -> resumeRecording()
+        }
+    }
+
+    private fun fetchNavArgs() {
+        val startRecording = savedStateHandle["startRecording"] ?: false
+        if (startRecording) {
+            _state.update { it.copy(
+                currentCaptureMethod = AudioCaptureMethod.STANDARD
+            ) }
+            requestAudioPermission()
         }
     }
 

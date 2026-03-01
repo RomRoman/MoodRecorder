@@ -4,7 +4,9 @@ import kotlinx.serialization.Serializable
 
 sealed interface NavigationRoute {
     @Serializable
-    data object RecordsScreen: NavigationRoute
+    data class RecordsScreen(
+        val startRecording: Boolean
+    ): NavigationRoute
 
     @Serializable
     data class CreateMoodRecord(
