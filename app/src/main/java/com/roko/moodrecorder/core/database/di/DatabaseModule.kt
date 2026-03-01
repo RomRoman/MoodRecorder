@@ -14,8 +14,8 @@ val databaseModule = module {
         ).build()
     }
 
-    single {
-        get<RecordingsDataBase>().recordDao
-    }
+    single { get<RecordingsDataBase>().recordDao }
+    single { get<RecordingsDataBase>().topicDao }
+    single { get<RecordingsDataBase>().recordTopicLinks }
 
 }

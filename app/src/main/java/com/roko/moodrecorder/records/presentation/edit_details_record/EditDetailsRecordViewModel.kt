@@ -232,7 +232,7 @@ class EditDetailsRecordViewModel(
                             && searchText.isNotBlank()
                     it.copy(
                         searchResults = filteredNonAddedResult.asUnselectedItems(),
-                        showTopicSuggestions = searchResult.isNotEmpty() || isNewTopic,
+                        showTopicSuggestions = filteredNonAddedResult.isNotEmpty() || isNewTopic,
                         showCreateTopicOption = isNewTopic
                 ) }
             }

@@ -215,7 +215,7 @@ class CreateRecordViewModel(
                             && searchText.isNotBlank()
                     it.copy(
                         searchResults = filteredNonAddedResult.asUnselectedItems(),
-                        showTopicSuggestions = searchResult.isNotEmpty() || isNewTopic,
+                        showTopicSuggestions = filteredNonAddedResult.isNotEmpty() || isNewTopic,
                         showCreateTopicOption = isNewTopic
                 ) }
             }
@@ -295,7 +295,8 @@ class CreateRecordViewModel(
     private fun onTopicClick(topic: String) {
         _state.update { it.copy(
             addTopicText = "",
-            topics = (it.topics + topic).distinct()
+            topics = (it.topics + topic).distinct(),
+            showTopicSuggestions = false
         ) }
     }
 
