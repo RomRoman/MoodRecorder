@@ -3,6 +3,7 @@ package com.roko.moodrecorder.core.database
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.roko.moodrecorder.core.database.migrations.MIGRATION_1_2
 import com.roko.moodrecorder.core.database.record_topic_relation.RecordTopicCrossRef
 import com.roko.moodrecorder.core.database.record_topic_relation.RecordTopicCrossRefDao
 import com.roko.moodrecorder.core.database.recordings.FloatListTypeConverter
@@ -18,13 +19,19 @@ import com.roko.moodrecorder.core.database.topics.TopicEntity
         TopicEntity::class,
         RecordTopicCrossRef::class
     ],
-    version = 1,
+    version = 2,
+    exportSchema = true
 )
 @TypeConverters(
     MoodTypeConverter::class,
     FloatListTypeConverter::class
 )
 abstract class RecordingsDataBase: RoomDatabase() {
+    companion object{
+        val MIGRATIONS = arrayOf(
+            MIGRATION_1_2
+        )
+    }
     abstract val recordDao: RecordDao
     abstract val topicDao: TopicDao
     abstract val recordTopicLinks: RecordTopicCrossRefDao

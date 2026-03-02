@@ -11,6 +11,7 @@ data class RecordingEntity(
     val title: String,
     val mood: Mood,
     val recordedAt: Long,
+    val updatedAt: Long,
     val note: String?,
     val audioFile: String,
     val audioPlaybackLength: Long,

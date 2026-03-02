@@ -26,17 +26,7 @@ data class RecordingsWithTopics(
 )
 
 data class RecordingsWithTopicsUpdate(
-    @Embedded val record: RecordingEntity,
-    @Relation(
-        parentColumn = "recordId",
-        entityColumn = "topic",
-        associateBy = Junction(RecordTopicCrossRef::class)
-    )
+    val record: RecordingEntity,
     val addedTopics: List<TopicEntity>,
-    @Relation(
-        parentColumn = "recordId",
-        entityColumn = "topic",
-        associateBy = Junction(RecordTopicCrossRef::class)
-    )
     val topicsToDelete: List<TopicEntity>
 )

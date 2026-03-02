@@ -19,6 +19,7 @@ fun RecordingsWithTopics.toMoodRecord(): MoodRecord {
         audioPlaybackLength = record.audioPlaybackLength.milliseconds,
         audioAmplitudes = record.audioAmplitudes,
         recordedAt = Instant.ofEpochMilli(record.recordedAt),
+        updatedAt = Instant.ofEpochMilli(record.updatedAt),
         id = record.recordId
     )
 }
@@ -33,6 +34,7 @@ fun MoodRecord.toRecordingsWithTopics(): RecordingsWithTopics {
             audioPlaybackLength = audioPlaybackLength.inWholeMilliseconds,
             audioAmplitudes = audioAmplitudes,
             recordedAt = recordedAt.toEpochMilli(),
+            updatedAt = updatedAt.toEpochMilli(),
             recordId = id ?: 0
         ),
         topics = topics.map { TopicEntity(it) }
@@ -50,7 +52,8 @@ fun MoodRecordUpdate.toRecordingWithTopics(): RecordingsWithTopicsUpdate {
             audioFile = audioFilePath,
             audioPlaybackLength = audioPlaybackLength.inWholeMilliseconds,
             audioAmplitudes = audioAmplitudes,
-            recordedAt = updatedAt.toEpochMilli()
+            recordedAt = recordedAt.toEpochMilli(),
+            updatedAt = updatedAt.toEpochMilli()
         ),
         addedTopics = addedTopics.map { TopicEntity(it) },
         topicsToDelete = deletedTopics.map { TopicEntity(it) }

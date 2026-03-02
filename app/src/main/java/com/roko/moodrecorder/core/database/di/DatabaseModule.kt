@@ -11,7 +11,9 @@ val databaseModule = module {
             androidApplication(),
             RecordingsDataBase::class.java,
             "moodRecords.db"
-        ).build()
+        )
+        .addMigrations(*RecordingsDataBase.MIGRATIONS)
+        .build()
     }
 
     single { get<RecordingsDataBase>().recordDao }

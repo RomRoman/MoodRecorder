@@ -13,5 +13,6 @@ data class MoodRecord(
     val audioPlaybackLength: Duration,
     val audioAmplitudes: List<Float>,
     val recordedAt: Instant,
+    val updatedAt: Instant = recordedAt,
     val id: Int? = null
 )
