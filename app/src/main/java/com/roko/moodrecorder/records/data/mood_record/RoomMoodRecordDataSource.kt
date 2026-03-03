@@ -6,6 +6,7 @@ import com.roko.moodrecorder.core.database.record_topic_relation.RecordTopicCros
 import com.roko.moodrecorder.core.database.record_topic_relation.RecordTopicCrossRefDao
 import com.roko.moodrecorder.core.database.recordings.RecordDao
 import com.roko.moodrecorder.core.database.topics.TopicDao
+import com.roko.moodrecorder.core.database.topics.TopicEntity
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecord
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecordUpdate
 import com.roko.moodrecorder.records.domain.mood_record.MoodRecordsDataSource
@@ -67,32 +68,39 @@ class RoomMoodRecordDataSource(
         }
     }
 
-    override suspend fun updateMoodRecord(moodRecord: MoodRecordUpdate) {
-        val recordWithTopicsUpdate = moodRecord.toRecordingWithTopics()
-        val record = recordWithTopicsUpdate.record
-        val newTopics = recordWithTopicsUpdate.addedTopics
-        val deletedTopics = recordWithTopicsUpdate.topicsToDelete
-        val newCrossLinks = newTopics.map { topic ->
+    override suspend fun updateMoodRecord(moodRecordUpdate: MoodRecordUpdate) {
+        val recordId = moodRecordUpdate.id
+        val newTopics = moodRecordUpdate.addedTopics.map { topic ->
+            TopicEntity(topic)
+        }
+        val deletedTopics = moodRecordUpdate.deletedTopics
+
+        val newCrossLinks = moodRecordUpdate.addedTopics.map { topic ->
             RecordTopicCrossRef(
-                recordId = record.recordId,
-                topic = topic.topic
+                recordId = recordId,
+                topic = topic
             )
         }
         val deleteCrossLinks = deletedTopics.map { topic ->
             RecordTopicCrossRef(
-                recordId = record.recordId,
-                topic = topic.topic
+                recordId = recordId,
+                topic = topic
             )
         }
 
         db.withTransaction {
-            moodRecordDao.updateRecord(record)
+            moodRecordDao.updateMoodRecordFields(
+                id = recordId,
+                title = moodRecordUpdate.title,
+                note = moodRecordUpdate.note,
+                mood = moodRecordUpdate.mood.name
+            )
             topicDao.upsertTopics(newTopics)
             recordTopicLinks.insertRecordTopicCrossRefs(newCrossLinks)
             recordTopicLinks.deleteCrossReferences(deleteCrossLinks)
             deletedTopics.forEach { topic ->
-                if (recordTopicLinks.countLinks(topic.topic) == 0) {
-                    topicDao.deleteTopic(topic)
+                if (recordTopicLinks.countLinks(topic) == 0) {
+                    topicDao.deleteTopic(TopicEntity(topic))
                 }
             }
         }

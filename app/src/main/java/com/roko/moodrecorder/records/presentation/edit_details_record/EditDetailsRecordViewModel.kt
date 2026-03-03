@@ -253,13 +253,9 @@ class EditDetailsRecordViewModel(
                 id = recordingId,
                 mood = currentState.mood?.name?.let (Mood::valueOf) ?: throw IllegalStateException("Mood must be set before saving!"),
                 title = currentState.titleText,
-                note = currentState.noteText,
+                note = currentState.noteText.ifBlank { null },
                 addedTopics = addedTopics,
                 deletedTopics = currentState.deletedTopics,
-                audioPlaybackLength = currentState.playbackTotalDuration,
-                audioAmplitudes = currentState.playbackAmplitudes,
-                audioFilePath = currentState.audioFilePath,
-                recordedAt = currentState.recordedAt,
                 updatedAt = Instant.now()
             )
             moodRecordDataSource.updateMoodRecord(moodRecord)

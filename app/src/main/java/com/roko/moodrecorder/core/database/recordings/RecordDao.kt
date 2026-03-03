@@ -1,6 +1,7 @@
 package com.roko.moodrecorder.core.database.recordings
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
@@ -15,6 +16,18 @@ interface RecordDao {
 
     @Query("SELECT * FROM recordingentity WHERE recordId = :id")
     fun observeRecord(id: Int): Flow<RecordingsWithTopics>
+
+    @Query("""
+        UPDATE recordingentity 
+        SET title = :title, note = :note, mood = :mood
+        WHERE recordId = :id
+    """)
+    suspend fun updateMoodRecordFields(
+        id: Int,
+        title: String,
+        note: String?,
+        mood: String,
+    ): Int
 
     @Insert
     suspend fun insertRecord(record: RecordingEntity): Long
