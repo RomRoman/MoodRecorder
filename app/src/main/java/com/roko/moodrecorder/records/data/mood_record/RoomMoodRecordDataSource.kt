@@ -98,12 +98,23 @@ class RoomMoodRecordDataSource(
             topicDao.upsertTopics(newTopics)
             recordTopicLinks.insertRecordTopicCrossRefs(newCrossLinks)
             recordTopicLinks.deleteCrossReferences(deleteCrossLinks)
-            deletedTopics.forEach { topic ->
-                if (recordTopicLinks.countLinks(topic) == 0) {
-                    topicDao.deleteTopic(TopicEntity(topic))
-                }
-            }
+            deleteOrphanTopics(deletedTopics)
         }
     }
 
+    override suspend fun deleteMoodRecord(moodRecord: MoodRecord) {
+        val recordWithTopics = moodRecord.toRecordingsWithTopics()
+        db.withTransaction {
+            moodRecordDao.deleteRecord(recordWithTopics.record)
+            deleteOrphanTopics(moodRecord.topics)
+        }
+    }
+
+    private suspend fun deleteOrphanTopics(topics: List<String>) {
+        for (topic in topics) {
+            if (recordTopicLinks.countLinks(topic) == 0) {
+                topicDao.deleteTopic(TopicEntity(topic))
+            }
+        }
+    }
 }

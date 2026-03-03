@@ -9,4 +9,5 @@ interface MoodRecordsDataSource {
     fun searchTopics(query: String): Flow<List<String>>
     suspend fun insertMoodRecord(moodRecord: MoodRecord)
     suspend fun updateMoodRecord(moodRecordUpdate: MoodRecordUpdate)
+    suspend fun deleteMoodRecord(moodRecord: MoodRecord)
 }

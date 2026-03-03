@@ -35,4 +35,6 @@ interface RecordDao {
     @Update
     suspend fun updateRecord(record: RecordingEntity)
 
+    @Delete
+    suspend fun deleteRecord(record: RecordingEntity)
 }
